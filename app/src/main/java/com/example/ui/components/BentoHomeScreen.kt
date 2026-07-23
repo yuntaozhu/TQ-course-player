@@ -31,6 +31,13 @@ fun BentoHomeScreen(viewModel: CourseViewModel) {
     val currentNavTab by viewModel.currentNavTab.collectAsState()
 
     var showManualDialog by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(isUsbConnected) {
+        if (isUsbConnected) {
+            snackbarHostState.showSnackbar("检测到U盘已连接，课程资源已自动更新")
+        }
+    }
 
     if (showManualDialog) {
         RobotManualDialog(onDismiss = { showManualDialog = false })
@@ -52,6 +59,7 @@ fun BentoHomeScreen(viewModel: CourseViewModel) {
                 onTabSelected = { viewModel.setNavTab(it) }
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = Color(0xFFFEF7FF)
     ) { innerPadding ->
         Box(

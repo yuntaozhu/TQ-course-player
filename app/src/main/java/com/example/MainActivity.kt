@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
                 viewModel.setUDiskStatus(isMounted)
                 if (isMounted) {
                     viewModel.rescanStorage()
+                    android.widget.Toast.makeText(this, "检测到新U盘已连接", android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
 

@@ -48,6 +48,7 @@ class CourseScannerService(
             "/mnt/usb_storage",
             "/mnt/usbotg",
             "/mnt/udisk",
+            "/mnt/media_rw",
             "/storage/sdcard1",
             "/storage",
             "/mnt",
