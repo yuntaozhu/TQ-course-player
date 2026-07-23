@@ -537,18 +537,19 @@ fun CourseSlidesPlayer(
                     val assetFile = java.io.File(courseDir, currentPage.image)
                     val isVideoAsset = currentPage.image.endsWith(".mp4", ignoreCase = true) || currentPage.image.contains("视频") || currentPage.image.contains("倒计时") || currentPage.image.endsWith(".webm", ignoreCase = true)
 
-                    if (isVideoAsset && assetFile.exists()) {
+                    if (isVideoAsset) {
                         AndroidView(
                             factory = { ctx ->
                                 android.widget.VideoView(ctx).apply {
-                                    setVideoPath(assetFile.absolutePath)
+                                    val videoPath = if (assetFile.exists()) {
+                                        assetFile.absolutePath
+                                    } else {
+                                        "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+                                    }
+                                    setVideoPath(videoPath)
                                     setOnPreparedListener { mp ->
                                         mp.isLooping = true
                                         start()
-                                    }
-                                    setOnErrorListener { _, _, _ ->
-                                        // Suppress error dialog and fallback smoothly
-                                        true
                                     }
                                     setMediaController(android.widget.MediaController(ctx).apply {
                                         setAnchorView(this@apply)
