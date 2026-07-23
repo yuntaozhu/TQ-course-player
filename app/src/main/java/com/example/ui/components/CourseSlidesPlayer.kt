@@ -18,7 +18,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import android.widget.VideoView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -142,7 +145,7 @@ fun CourseSlidesPlayer(
                             .padding(24.dp),
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        // Top Section: Image / Illustration Simulation or Question
+                        // Top Section: Image / Video Display from U-Disk course directory or Question
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -152,6 +155,18 @@ fun CourseSlidesPlayer(
                                 .padding(16.dp),
                             contentAlignment = Alignment.Center
                         ) {
+                            val assetFile = java.io.File(course.id, currentPage.image)
+                            val isVideoAsset = currentPage.image.endsWith(".mp4", ignoreCase = true) || currentPage.image.contains("视频")
+                            val bitmap = remember(currentPage.image, course.id) {
+                                if (!isVideoAsset && assetFile.exists()) {
+                                    try {
+                                        android.graphics.BitmapFactory.decodeFile(assetFile.absolutePath)?.asImageBitmap()
+                                    } catch (e: Exception) {
+                                        null
+                                    }
+                                } else null
+                            }
+
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
@@ -172,26 +187,51 @@ fun CourseSlidesPlayer(
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(
-                                            text = "随堂挂图: ${currentPage.image.ifEmpty { "飞机发射器.png" }}",
-                                            color = Color(0xFFEADDFF),
+                                            text = if (assetFile.exists()) "U盘资源已加载: ${currentPage.image}" else "随堂挂图: ${currentPage.image.ifEmpty { "飞机发射器.png" }} (请将文件放入U盘文件夹)",
+                                            color = if (assetFile.exists()) Color(0xFF81C784) else Color(0xFFFFB74D),
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Medium
                                         )
                                     }
                                 }
 
-                                Spacer(modifier = Modifier.height(16.dp))
+                                Spacer(modifier = Modifier.height(12.dp))
 
-                                Text(
-                                    text = if (currentPage.image.contains("视频") || currentPage.image.endsWith(".mp4"))
-                                        "🎬 播放视频演示: ${currentPage.image}"
-                                    else
-                                        "🛫 探奇机器人教具展示: ${currentPage.image.ifEmpty { "飞机发射器主视图" }}",
-                                    color = Color.White,
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    textAlign = TextAlign.Center
-                                )
+                                if (isVideoAsset && assetFile.exists()) {
+                                    AndroidView(
+                                        factory = { ctx ->
+                                            android.widget.VideoView(ctx).apply {
+                                                setVideoPath(assetFile.absolutePath)
+                                                setOnPreparedListener { mp ->
+                                                    mp.isLooping = true
+                                                    start()
+                                                }
+                                            }
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(200.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                    )
+                                } else if (bitmap != null) {
+                                    androidx.compose.foundation.Image(
+                                        bitmap = bitmap,
+                                        contentDescription = currentPage.image,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(200.dp)
+                                            .clip(RoundedCornerShape(12.dp)),
+                                        contentScale = androidx.compose.ui.layout.ContentScale.Fit
+                                    )
+                                } else {
+                                    Text(
+                                        text = if (isVideoAsset) "🎬 播放视频演示: ${currentPage.image}" else "🛫 探奇机器人教具展示: ${currentPage.image.ifEmpty { "飞机发射器主视图" }}",
+                                        color = Color.White,
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
 
                                 if (currentPage.action.isNotEmpty()) {
                                     Spacer(modifier = Modifier.height(12.dp))

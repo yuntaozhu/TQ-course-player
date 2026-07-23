@@ -38,10 +38,19 @@ class CourseScannerService(
 
         // Add common U-Disk / USB OTG mount points explicitly
         val standardMounts = listOf(
+            "/storage/usb_storage2",
+            "/storage/usb_storage1",
+            "/storage/usb_storage",
             "/storage/udisk0",
+            "/storage/udisk1",
             "/storage/usbotg",
+            "/mnt/usb_storage2",
             "/mnt/usb_storage",
+            "/mnt/usbotg",
+            "/mnt/udisk",
+            "/storage/sdcard1",
             "/storage",
+            "/mnt",
             Environment.getExternalStorageDirectory().absolutePath
         )
 
@@ -49,6 +58,14 @@ class CourseScannerService(
             val file = File(path)
             if (file.exists() && file.isDirectory) {
                 storageVolumes.add(file)
+                // If it's /storage or /mnt, add all its subdirectories as volumes
+                if (path == "/storage" || path == "/mnt") {
+                    file.listFiles()?.forEach { sub ->
+                        if (sub.isDirectory) {
+                            storageVolumes.add(sub)
+                        }
+                    }
+                }
             }
         }
 
