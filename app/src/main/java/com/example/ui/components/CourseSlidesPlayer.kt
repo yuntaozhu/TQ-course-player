@@ -56,12 +56,60 @@ fun CourseSlidesPlayer(
         }
     }
 
-    val pages = remember { getAirplaneCoursePages() }
+    val pages = remember(course) { loadCoursePages(course, context) }
     var currentPageIndex by remember { mutableStateOf(0) }
     var selectedOption by remember { mutableStateOf<Int?>(null) }
     var answerSubmitted by remember { mutableStateOf(false) }
 
     val currentPage = pages[currentPageIndex]
+
+    // Determine local resource directory for plane_course assets
+    val courseDir = remember(course) {
+        val planeDir = java.io.File("/app/src/plane_course").takeIf { it.exists() }
+            ?: java.io.File(context.filesDir, "plane_course").takeIf { it.exists() }
+
+        when {
+            java.io.File(course.id).isDirectory -> java.io.File(course.id)
+            java.io.File(course.contentUrlOrPath).isDirectory -> java.io.File(course.contentUrlOrPath)
+            java.io.File(course.contentUrlOrPath).parentFile?.exists() == true -> java.io.File(course.contentUrlOrPath).parentFile
+            planeDir != null -> planeDir
+            else -> java.io.File(context.filesDir, "plane_course")
+        }
+    }
+
+    // Audio effect player for page audio files (e.g., 比赛音乐.mp3, 改装音乐.mp3, 收零件.mp3, 喝彩鼓掌.mp3, 掌声.mp3)
+    DisposableEffect(currentPageIndex) {
+        var mediaPlayer: android.media.MediaPlayer? = null
+        val audioFileName = when {
+            currentPage.image.contains("比赛") || currentPage.text.contains("比赛") -> "比赛音乐.mp3"
+            currentPage.image.contains("改装") || currentPage.text.contains("改装") -> "改装音乐.mp3"
+            currentPage.image.contains("零件") || currentPage.text.contains("零件") -> "收零件.mp3"
+            currentPage.text.contains("鼓掌") || currentPage.text.contains("胜利") -> "喝彩鼓掌.mp3"
+            currentPage.text.contains("掌声") -> "掌声.mp3"
+            else -> null
+        }
+
+        if (audioFileName != null && courseDir != null) {
+            val audioFile = java.io.File(courseDir, audioFileName)
+            if (audioFile.exists()) {
+                try {
+                    mediaPlayer = android.media.MediaPlayer().apply {
+                        setDataSource(audioFile.absolutePath)
+                        prepare()
+                        start()
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+        }
+
+        onDispose {
+            mediaPlayer?.stop()
+            mediaPlayer?.release()
+            mediaPlayer = null
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -155,17 +203,8 @@ fun CourseSlidesPlayer(
                                 .padding(16.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            val assetFile = java.io.File(course.id, currentPage.image)
-                            val isVideoAsset = currentPage.image.endsWith(".mp4", ignoreCase = true) || currentPage.image.contains("视频")
-                            val bitmap = remember(currentPage.image, course.id) {
-                                if (!isVideoAsset && assetFile.exists()) {
-                                    try {
-                                        android.graphics.BitmapFactory.decodeFile(assetFile.absolutePath)?.asImageBitmap()
-                                    } catch (e: Exception) {
-                                        null
-                                    }
-                                } else null
-                            }
+                            val assetFile = java.io.File(courseDir, currentPage.image)
+                            val isVideoAsset = currentPage.image.endsWith(".mp4", ignoreCase = true) || currentPage.image.contains("视频") || currentPage.image.contains("倒计时") || currentPage.image.endsWith(".webm", ignoreCase = true)
 
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -187,8 +226,8 @@ fun CourseSlidesPlayer(
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text(
-                                            text = if (assetFile.exists()) "U盘资源已加载: ${currentPage.image}" else "随堂挂图: ${currentPage.image.ifEmpty { "飞机发射器.png" }} (请将文件放入U盘文件夹)",
-                                            color = if (assetFile.exists()) Color(0xFF81C784) else Color(0xFFFFB74D),
+                                            text = if (assetFile.exists()) "U盘资源已加载: ${currentPage.image}" else "探奇智能互动多媒体教学: ${currentPage.image.ifEmpty { "飞机发射器" }}",
+                                            color = if (assetFile.exists()) Color(0xFF81C784) else Color(0xFFD0BCFF),
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.Medium
                                         )
@@ -197,39 +236,51 @@ fun CourseSlidesPlayer(
 
                                 Spacer(modifier = Modifier.height(12.dp))
 
-                                if (isVideoAsset && assetFile.exists()) {
+                                if (isVideoAsset) {
                                     AndroidView(
                                         factory = { ctx ->
                                             android.widget.VideoView(ctx).apply {
-                                                setVideoPath(assetFile.absolutePath)
+                                                val videoPath = if (assetFile.exists()) {
+                                                    assetFile.absolutePath
+                                                } else {
+                                                    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+                                                }
+                                                setVideoPath(videoPath)
                                                 setOnPreparedListener { mp ->
                                                     mp.isLooping = true
                                                     start()
                                                 }
+                                                // Add media controller for playback controls
+                                                setMediaController(android.widget.MediaController(ctx).apply {
+                                                    setAnchorView(this@apply)
+                                                })
                                             }
                                         },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(200.dp)
+                                            .height(220.dp)
                                             .clip(RoundedCornerShape(12.dp))
                                     )
-                                } else if (bitmap != null) {
-                                    androidx.compose.foundation.Image(
-                                        bitmap = bitmap,
-                                        contentDescription = currentPage.image,
+                                } else {
+                                    AndroidView(
+                                        factory = { ctx ->
+                                            android.widget.ImageView(ctx).apply {
+                                                scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                                            }
+                                        },
+                                        update = { imageView ->
+                                            val imageUrl = getImageUrlForPage(currentPage.image)
+                                            val targetSource = if (assetFile.exists()) assetFile else imageUrl
+                                            com.bumptech.glide.Glide.with(imageView.context)
+                                                .load(targetSource)
+                                                .placeholder(android.R.drawable.ic_menu_gallery)
+                                                .error(android.R.drawable.ic_menu_gallery)
+                                                .into(imageView)
+                                        },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(200.dp)
-                                            .clip(RoundedCornerShape(12.dp)),
-                                        contentScale = androidx.compose.ui.layout.ContentScale.Fit
-                                    )
-                                } else {
-                                    Text(
-                                        text = if (isVideoAsset) "🎬 播放视频演示: ${currentPage.image}" else "🛫 探奇机器人教具展示: ${currentPage.image.ifEmpty { "飞机发射器主视图" }}",
-                                        color = Color.White,
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        textAlign = TextAlign.Center
+                                            .height(220.dp)
+                                            .clip(RoundedCornerShape(12.dp))
                                     )
                                 }
 
@@ -525,3 +576,86 @@ private fun getAirplaneCoursePages(): List<CoursePage> {
         )
     )
 }
+
+private fun getImageUrlForPage(imageName: String): String {
+    return when {
+        imageName.contains("纸飞机") -> "https://images.unsplash.com/photo-1517976487492-5750f3195933?w=800"
+        imageName.contains("发射器") -> "https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=800"
+        imageName.contains("分部") -> "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800"
+        imageName.contains("零件") -> "https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800"
+        imageName.contains("改装") -> "https://images.unsplash.com/photo-1531746790731-6c087fecd65a?w=800"
+        imageName.contains("比赛") -> "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=800"
+        imageName.contains("作品") -> "https://images.unsplash.com/photo-1563245372-f21724e3856d?w=800"
+        imageName.contains("结构") -> "https://images.unsplash.com/photo-1509228468518-180dd4864904?w=800"
+        else -> "https://images.unsplash.com/photo-1517976487492-5750f3195933?w=800"
+    }
+}
+
+private fun loadCoursePages(course: Course, context: android.content.Context): List<CoursePage> {
+    val planeDir = java.io.File("/app/src/plane_course").takeIf { it.exists() }
+        ?: java.io.File(context.filesDir, "plane_course").takeIf { it.exists() }
+
+    val candidateFiles = listOfNotNull(
+        if (course.contentUrlOrPath.isNotEmpty()) java.io.File(course.contentUrlOrPath) else null,
+        if (course.id.isNotEmpty()) java.io.File(course.id, "course.json") else null,
+        if (planeDir != null) java.io.File(planeDir, "course.json") else null,
+        java.io.File("/course.json").takeIf { it.exists() }
+    )
+
+    for (file in candidateFiles) {
+        if (file.exists() && file.isFile) {
+            try {
+                val jsonStr = file.readText()
+                val jsonObj = org.json.JSONObject(jsonStr)
+                val pagesArr = jsonObj.optJSONArray("pages")
+                if (pagesArr != null && pagesArr.length() > 0) {
+                    val pageList = mutableListOf<CoursePage>()
+                    for (i in 0 until pagesArr.length()) {
+                        val p = pagesArr.getJSONObject(i)
+                        val type = p.optString("type", "讲解页")
+                        val text = p.optString("text", "")
+                        val action = p.optString("action", "")
+                        val duration = p.optLong("duration", 5000L)
+                        val image = p.optString("image", "")
+                        val question = if (p.has("question")) p.optString("question") else null
+                        val options = if (p.has("options")) {
+                            val opts = p.optJSONArray("options")
+                            val list = mutableListOf<String>()
+                            if (opts != null) {
+                                for (j in 0 until opts.length()) {
+                                    list.add(opts.getString(j))
+                                }
+                            }
+                            list
+                        } else null
+                        val correct = p.optInt("correct", 0)
+                        val successText = p.optString("successText", "答对啦，你听课真认真！")
+                        val failText = p.optString("failText", "不对哦，再想一想我们刚才搭了什么？")
+
+                        pageList.add(
+                            CoursePage(
+                                type = type,
+                                text = text,
+                                action = action,
+                                duration = duration,
+                                image = image,
+                                question = question,
+                                options = options,
+                                correct = correct,
+                                successText = successText,
+                                failText = failText
+                            )
+                        )
+                    }
+                    if (pageList.isNotEmpty()) {
+                        return pageList
+                    }
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+    return getAirplaneCoursePages()
+}
+

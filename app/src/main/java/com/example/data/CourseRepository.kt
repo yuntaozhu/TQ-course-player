@@ -24,14 +24,19 @@ class CourseRepository(
     }
 
     suspend fun scanStorageForCourses(): Boolean = withContext(Dispatchers.IO) {
-        val possibleUDiskPaths = listOf(
+        val planeCourseDir = File("/app/src/plane_course").takeIf { it.exists() }
+            ?: File(context.filesDir, "plane_course").takeIf { it.exists() }
+
+        val possibleUDiskPaths = listOfNotNull(
+            planeCourseDir?.absolutePath,
             "/storage/udisk0",
             "/storage/udisk0/xiaofei_courses",
             "/mnt/usb_storage",
             "/storage/usbotg",
             "/storage",
             Environment.getExternalStorageDirectory().absolutePath + "/xiaofei_courses",
-            Environment.getExternalStorageDirectory().absolutePath + "/udisk0"
+            Environment.getExternalStorageDirectory().absolutePath + "/udisk0",
+            context.filesDir.absolutePath + "/plane_course"
         )
 
         val scannedCourses = mutableListOf<Course>()
@@ -64,6 +69,40 @@ class CourseRepository(
     }
 
     private fun scanDirectoryForCourses(dir: File, resultList: MutableList<Course>) {
+        // First check if dir itself contains course.json or manifest.json
+        val rootManifest = File(dir, "course.json").takeIf { it.exists() }
+            ?: File(dir, "manifest.json").takeIf { it.exists() }
+
+        if (rootManifest != null) {
+            try {
+                val jsonStr = rootManifest.readText()
+                val json = JSONObject(jsonStr)
+                val title = json.optString("title", dir.name)
+                val category = json.optString("category", "科学探索")
+                val description = json.optString("description", "探奇机器人互动课件")
+                val isVideo = json.optBoolean("isVideo", false)
+                val contentPath = rootManifest.absolutePath
+                val coverPath = File(dir, "纸飞机图.png").takeIf { it.exists() }?.absolutePath
+                    ?: json.optString("coverPath", "https://images.unsplash.com/photo-1517976487492-5750f3195933?w=800")
+                val variant = json.optString("colorVariant", "featured")
+
+                resultList.add(
+                    Course(
+                        id = dir.absolutePath,
+                        title = title,
+                        category = category,
+                        coverPath = coverPath,
+                        description = description,
+                        isVideo = isVideo,
+                        contentUrlOrPath = contentPath,
+                        colorVariant = variant
+                    )
+                )
+            } catch (e: Exception) {
+                Log.e("CourseRepo", "Error parsing root manifest in ${dir.absolutePath}", e)
+            }
+        }
+
         val files = dir.listFiles() ?: return
         for (file in files) {
             if (file.isDirectory) {
@@ -84,9 +123,10 @@ class CourseRepository(
                         val contentPath = if (isVideo) {
                             json.optString("videoPath", File(file, "main.mp4").absolutePath)
                         } else {
-                            indexHtml.absolutePath
+                            manifestFile.absolutePath
                         }
-                        val coverPath = json.optString("coverPath", "")
+                        val coverPath = File(file, "纸飞机图.png").takeIf { it.exists() }?.absolutePath
+                            ?: json.optString("coverPath", "")
                         val variant = json.optString("colorVariant", if (isVideo) "featured" else "h5")
 
                         resultList.add(
@@ -141,17 +181,29 @@ class CourseRepository(
     }
 
     private suspend fun seedSampleCoursesIfEmpty() {
+        val planeDir = File("/app/src/plane_course").takeIf { it.exists() }
+            ?: File(context.filesDir, "plane_course")
+
+        val planeCourseId = if (planeDir.exists()) planeDir.absolutePath else "sample_airplane"
+        val planeContentPath = if (planeDir.exists() && File(planeDir, "course.json").exists()) {
+            File(planeDir, "course.json").absolutePath
+        } else "airplane_course_json"
+
+        val planeCoverPath = if (planeDir.exists() && File(planeDir, "纸飞机图.png").exists()) {
+            File(planeDir, "纸飞机图.png").absolutePath
+        } else "https://images.unsplash.com/photo-1517976487492-5750f3195933?w=800"
+
         val sampleCourses = listOf(
             Course(
-                id = "sample_airplane",
+                id = planeCourseId,
                 title = "飞机发射器 (官方互动课件)",
                 category = "科学探索",
-                coverPath = "https://images.unsplash.com/photo-1517976487492-5750f3195933?w=800",
+                coverPath = planeCoverPath,
                 description = "探奇机器人官方纸飞机发射器搭建与飞行比赛互动课件，包含12个精彩环节与互动问答。",
                 lastPosition = 0L,
                 totalDuration = 12 * 60 * 1000L,
                 isVideo = false,
-                contentUrlOrPath = "airplane_course_json",
+                contentUrlOrPath = planeContentPath,
                 lastPlayedTimestamp = System.currentTimeMillis(),
                 colorVariant = "featured"
             ),
