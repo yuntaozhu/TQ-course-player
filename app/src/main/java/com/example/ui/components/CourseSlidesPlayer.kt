@@ -204,6 +204,8 @@ fun CourseSlidesPlayer(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color(0xFF0F0D17))
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .pointerInput(currentPageIndex) {
                     detectHorizontalDragGestures(
                         onDragEnd = {
@@ -235,10 +237,13 @@ fun CourseSlidesPlayer(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(12.dp),
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                // Top header space for close button alignment
+                Spacer(modifier = Modifier.height(36.dp))
+
                 // Top Media Resource Container strictly scaled to 1024x768 (4:3)
                 Box(
                     modifier = Modifier
@@ -298,14 +303,12 @@ fun CourseSlidesPlayer(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // Bottom Narration and Question panel
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(4f / 1.1f),
-                    verticalArrangement = Arrangement.SpaceBetween
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Surface(
                         color = Color(0xFF1E1B2E),
@@ -313,20 +316,20 @@ fun CourseSlidesPlayer(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(12.dp),
+                            modifier = Modifier.padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
                                 text = "🤖 小Ai: ",
                                 color = Color(0xFFD0BCFF),
-                                fontSize = 13.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
                                 text = currentPage.text,
                                 color = Color.White,
-                                fontSize = 13.sp,
-                                lineHeight = 18.sp,
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -387,12 +390,14 @@ fun CourseSlidesPlayer(
                         }
                     }
 
+                    Spacer(modifier = Modifier.height(4.dp))
+
                     // Bottom Navigation Bar: Only 上一页 and 下一页
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(Color(0xFF1D192B), RoundedCornerShape(12.dp))
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -406,9 +411,9 @@ fun CourseSlidesPlayer(
                             },
                             enabled = currentPageIndex > 0,
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                            modifier = Modifier.height(40.dp)
+                            modifier = Modifier.height(44.dp)
                         ) {
-                            Text("上一页", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text("上一页", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         }
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -422,7 +427,7 @@ fun CourseSlidesPlayer(
                             Text(
                                 text = "${currentPageIndex + 1} / ${pages.size}",
                                 color = Color(0xFFD0BCFF),
-                                fontSize = 14.sp,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -438,9 +443,9 @@ fun CourseSlidesPlayer(
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6750A4)),
-                            modifier = Modifier.height(40.dp)
+                            modifier = Modifier.height(44.dp)
                         ) {
-                            Text(if (currentPageIndex < pages.size - 1) "下一页" else "完成", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(if (currentPageIndex < pages.size - 1) "下一页" else "完成", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                             Spacer(modifier = Modifier.width(4.dp))
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
@@ -453,7 +458,7 @@ fun CourseSlidesPlayer(
             }
         }
 
-        // Floating Close Button at Top-Left Corner
+        // Floating Close Button at Top-Left Corner with safe padding
         IconButton(
             onClick = onClose,
             modifier = Modifier
