@@ -44,109 +44,111 @@ fun BentoHomeScreen(viewModel: CourseViewModel) {
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Scaffold(
-            topBar = {
-                BentoHeaderBar(
-                    isUsbConnected = isUsbConnected,
-                    onRescanUsb = { viewModel.rescanStorage() },
-                    searchQuery = searchQuery,
-                    onSearchQueryChange = { viewModel.setSearchQuery(it) },
-                    onOpenManual = { showManualDialog = true }
-                )
-            },
-            bottomBar = {
-                BentoBottomNav(
-                    selectedTab = currentNavTab,
-                    onTabSelected = { viewModel.setNavTab(it) }
-                )
-            },
-            snackbarHost = { SnackbarHost(snackbarHostState) },
-            containerColor = Color(0xFFFEF7FF)
-        ) { innerPadding ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
-                when (currentNavTab) {
-                    0 -> { // Bento Course Grid Home
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            CategoryFilterRow(
-                                selectedCategory = selectedCategory,
-                                onCategorySelected = { viewModel.selectCategory(it) }
-                            )
+        if (activePlayingCourse == null) {
+            Scaffold(
+                topBar = {
+                    BentoHeaderBar(
+                        isUsbConnected = isUsbConnected,
+                        onRescanUsb = { viewModel.rescanStorage() },
+                        searchQuery = searchQuery,
+                        onSearchQueryChange = { viewModel.setSearchQuery(it) },
+                        onOpenManual = { showManualDialog = true }
+                    )
+                },
+                bottomBar = {
+                    BentoBottomNav(
+                        selectedTab = currentNavTab,
+                        onTabSelected = { viewModel.setNavTab(it) }
+                    )
+                },
+                snackbarHost = { SnackbarHost(snackbarHostState) },
+                containerColor = Color(0xFFFEF7FF)
+            ) { innerPadding ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                ) {
+                    when (currentNavTab) {
+                        0 -> { // Bento Course Grid Home
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                CategoryFilterRow(
+                                    selectedCategory = selectedCategory,
+                                    onCategorySelected = { viewModel.selectCategory(it) }
+                                )
 
-                            if (allCourses.isEmpty()) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(32.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = "没有找到匹配的探奇课件",
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF49454F)
-                                    )
-                                }
-                            } else {
-                                // Bento Grid Layout
-                                val featuredCourse = allCourses.firstOrNull { it.colorVariant == "featured" } ?: allCourses.first()
-                                val remainingCourses = allCourses.filter { it.id != featuredCourse.id }
-                                val h5Course = remainingCourses.firstOrNull { !it.isVideo } ?: remainingCourses.firstOrNull()
-                                val secondaryList = remainingCourses.filter { it.id != h5Course?.id }
-
-                                LazyVerticalGrid(
-                                    columns = GridCells.Fixed(2),
-                                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                    modifier = Modifier.fillMaxSize()
-                                ) {
-                                    // Row 1: Featured Big Card (Spans full width)
-                                    item(span = { GridItemSpan(2) }) {
-                                        FeaturedCourseCard(
-                                            course = featuredCourse,
-                                            onPlay = { viewModel.startPlaying(it) }
+                                if (allCourses.isEmpty()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(32.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "没有找到匹配的探奇课件",
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF49454F)
                                         )
                                     }
+                                } else {
+                                    // Bento Grid Layout
+                                    val featuredCourse = allCourses.firstOrNull { it.colorVariant == "featured" } ?: allCourses.first()
+                                    val remainingCourses = allCourses.filter { it.id != featuredCourse.id }
+                                    val h5Course = remainingCourses.firstOrNull { !it.isVideo } ?: remainingCourses.firstOrNull()
+                                    val secondaryList = remainingCourses.filter { it.id != h5Course?.id }
 
-                                    // Row 2 Left: Interactive H5 Card (Height aligned)
-                                    h5Course?.let { h5 ->
-                                        item(span = { GridItemSpan(1) }) {
-                                            H5InteractiveCourseCard(
-                                                course = h5,
-                                                onPlay = { viewModel.startPlaying(it) },
-                                                modifier = Modifier.height(180.dp)
+                                    LazyVerticalGrid(
+                                        columns = GridCells.Fixed(2),
+                                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                        modifier = Modifier.fillMaxSize()
+                                    ) {
+                                        // Row 1: Featured Big Card (Spans full width)
+                                        item(span = { GridItemSpan(2) }) {
+                                            FeaturedCourseCard(
+                                                course = featuredCourse,
+                                                onPlay = { viewModel.startPlaying(it) }
                                             )
                                         }
-                                    }
 
-                                    // Secondary Cards
-                                    items(secondaryList) { course ->
-                                        SecondaryCourseCard(
-                                            course = course,
-                                            onPlay = { viewModel.startPlaying(it) }
-                                        )
+                                        // Row 2 Left: Interactive H5 Card (Height aligned)
+                                        h5Course?.let { h5 ->
+                                            item(span = { GridItemSpan(1) }) {
+                                                H5InteractiveCourseCard(
+                                                    course = h5,
+                                                    onPlay = { viewModel.startPlaying(it) },
+                                                    modifier = Modifier.height(180.dp)
+                                                )
+                                            }
+                                        }
+
+                                        // Secondary Cards
+                                        items(secondaryList) { course ->
+                                            SecondaryCourseCard(
+                                                course = course,
+                                                onPlay = { viewModel.startPlaying(it) }
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    1 -> { // Play History Screen
-                        HistoryScreen(
-                            playHistory = playHistory,
-                            onPlayCourse = { viewModel.startPlaying(it) }
-                        )
-                    }
+                        1 -> { // Play History Screen
+                            HistoryScreen(
+                                playHistory = playHistory,
+                                onPlayCourse = { viewModel.startPlaying(it) }
+                            )
+                        }
 
-                    2 -> { // Settings Screen
-                        SettingsScreen(
-                            isUsbConnected = isUsbConnected,
-                            onRescanUsb = { viewModel.rescanStorage() }
-                        )
+                        2 -> { // Settings Screen
+                            SettingsScreen(
+                                isUsbConnected = isUsbConnected,
+                                onRescanUsb = { viewModel.rescanStorage() }
+                            )
+                        }
                     }
                 }
             }
