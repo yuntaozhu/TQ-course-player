@@ -5,25 +5,25 @@ import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
-import android.widget.VideoView
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.Course
@@ -65,19 +65,98 @@ fun CourseSlidesPlayer(
 
     // Determine local resource directory for plane_course assets
     val courseDir = remember(course) {
-        val planeDir = java.io.File("/app/src/plane_course").takeIf { it.exists() }
-            ?: java.io.File(context.filesDir, "plane_course").takeIf { it.exists() }
+        val internalPlaneDir = java.io.File(context.filesDir, "plane_course")
+        val planeDir = java.io.File("/app/app/src/plane_course").takeIf { it.exists() }
+            ?: java.io.File("/app/src/plane_course").takeIf { it.exists() }
+            ?: internalPlaneDir
 
         when {
-            java.io.File(course.id).isDirectory -> java.io.File(course.id)
-            java.io.File(course.contentUrlOrPath).isDirectory -> java.io.File(course.contentUrlOrPath)
-            java.io.File(course.contentUrlOrPath).parentFile?.exists() == true -> java.io.File(course.contentUrlOrPath).parentFile
-            planeDir != null -> planeDir
-            else -> java.io.File(context.filesDir, "plane_course")
+            java.io.File(course.id).isDirectory && java.io.File(course.id).exists() -> java.io.File(course.id)
+            java.io.File(course.contentUrlOrPath).isDirectory && java.io.File(course.contentUrlOrPath).exists() -> java.io.File(course.contentUrlOrPath)
+            java.io.File(course.contentUrlOrPath).parentFile?.exists() == true -> java.io.File(course.contentUrlOrPath).parentFile!!
+            internalPlaneDir.exists() && internalPlaneDir.listFiles()?.isNotEmpty() == true -> internalPlaneDir
+            else -> planeDir
         }
     }
 
-    // Audio effect player for page audio files (e.g., 比赛音乐.mp3, 改装音乐.mp3, 收零件.mp3, 喝彩鼓掌.mp3, 掌声.mp3)
+    // Voice Control setup via SpeechRecognizer
+    var lastHeardCommand by remember { mutableStateOf("🎙️ 语音控制已就绪: 请说『上一页』或『下一页』") }
+
+    DisposableEffect(Unit) {
+        var speechRecognizer: android.speech.SpeechRecognizer? = null
+        try {
+            if (android.speech.SpeechRecognizer.isRecognitionAvailable(context)) {
+                speechRecognizer = android.speech.SpeechRecognizer.createSpeechRecognizer(context).apply {
+                    setRecognitionListener(object : android.speech.RecognitionListener {
+                        override fun onReadyForSpeech(params: android.os.Bundle?) {}
+                        override fun onBeginningOfSpeech() {}
+                        override fun onRmsChanged(rmsdB: Float) {}
+                        override fun onBufferReceived(buffer: ByteArray?) {}
+                        override fun onEndOfSpeech() {}
+                        override fun onError(error: Int) {
+                            try {
+                                startListening(android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
+                                })
+                            } catch (e: Exception) {}
+                        }
+                        override fun onResults(results: android.os.Bundle?) {
+                            val matches = results?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)
+                            if (!matches.isNullOrEmpty()) {
+                                val spoken = matches[0]
+                                lastHeardCommand = "🎙️ 识别到指令: \"$spoken\""
+                                when {
+                                    spoken.contains("上一页") || spoken.contains("向前") || spoken.contains("退后") || spoken.contains("返回") -> {
+                                        if (currentPageIndex > 0) {
+                                            currentPageIndex--
+                                            selectedOption = null
+                                            answerSubmitted = false
+                                        }
+                                    }
+                                    spoken.contains("下一页") || spoken.contains("向后") || spoken.contains("继续") || spoken.contains("发射") || spoken.contains("开始") || spoken.contains("下一步") -> {
+                                        if (currentPageIndex < pages.size - 1) {
+                                            currentPageIndex++
+                                            selectedOption = null
+                                            answerSubmitted = false
+                                        } else {
+                                            onClose()
+                                        }
+                                    }
+                                    spoken.contains("小Ai") || spoken.contains("小AI") -> {
+                                        lastHeardCommand = "🤖 小Ai机器人: 收到！随时为您服务"
+                                    }
+                                }
+                            }
+                            try {
+                                startListening(android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
+                                })
+                            } catch (e: Exception) {}
+                        }
+                        override fun onPartialResults(partialResults: android.os.Bundle?) {}
+                        override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
+                    })
+                    startListening(android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
+                    })
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+
+        onDispose {
+            try {
+                speechRecognizer?.stopListening()
+                speechRecognizer?.destroy()
+            } catch (e: Exception) {}
+        }
+    }
+
+    // Audio effect player for page audio files
     DisposableEffect(currentPageIndex) {
         var mediaPlayer: android.media.MediaPlayer? = null
         val audioFileName = when {
@@ -111,374 +190,287 @@ fun CourseSlidesPlayer(
         }
     }
 
+    // True Immersive Full-Screen Layout (1024x768 4:3 aspect ratio scaling, no system/app headers, only 上一页 / 下一页)
+    var dragOffsetX by remember { mutableStateOf(0f) }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF1D192B))
+            .background(Color.Black),
+        contentAlignment = Alignment.Center
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            // Header bar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF21005D))
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = onClose,
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.2f))
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "返回",
-                            tint = Color.White
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    Column {
-                        Text(
-                            text = course.title,
-                            color = Color.White,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "页面 ${currentPageIndex + 1} / ${pages.size} · 探奇智能互动课件",
-                            color = Color(0xFFD0BCFF),
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-
-                Surface(
-                    color = Color(0xFFFFD8E4),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(
-                        text = currentPage.type,
-                        color = Color(0xFF31111D),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+        // Centered 1024x768 (4:3 aspect ratio) presentation content container with swipe gesture support
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF0F0D17))
+                .pointerInput(currentPageIndex) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = {
+                            if (dragOffsetX > 40f) {
+                                if (currentPageIndex > 0) {
+                                    currentPageIndex--
+                                    selectedOption = null
+                                    answerSubmitted = false
+                                }
+                            } else if (dragOffsetX < -40f) {
+                                if (currentPageIndex < pages.size - 1) {
+                                    currentPageIndex++
+                                    selectedOption = null
+                                    answerSubmitted = false
+                                } else {
+                                    onClose()
+                                }
+                            }
+                            dragOffsetX = 0f
+                        },
+                        onHorizontalDrag = { change, dragAmount ->
+                            change.consume()
+                            dragOffsetX += dragAmount
+                        }
                     )
-                }
-            }
-
-            // Main Content Area
-            Box(
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(24.dp),
-                contentAlignment = Alignment.Center
+                    .fillMaxSize()
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.SpaceBetween,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Card(
+                // Top Media Resource Container strictly scaled to 1024x768 (4:3)
+                Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .widthIn(max = 800.dp),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF2B263F))
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .aspectRatio(4f / 3f)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.Black),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        // Top Section: Image / Video Display from U-Disk course directory or Question
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(Color(0xFF1D192B))
-                                .padding(16.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            val assetFile = java.io.File(courseDir, currentPage.image)
-                            val isVideoAsset = currentPage.image.endsWith(".mp4", ignoreCase = true) || currentPage.image.contains("视频") || currentPage.image.contains("倒计时") || currentPage.image.endsWith(".webm", ignoreCase = true)
+                    val assetFile = java.io.File(courseDir, currentPage.image)
+                    val isVideoAsset = currentPage.image.endsWith(".mp4", ignoreCase = true) || currentPage.image.contains("视频") || currentPage.image.contains("倒计时") || currentPage.image.endsWith(".webm", ignoreCase = true)
 
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
+                    if (isVideoAsset) {
+                        AndroidView(
+                            factory = { ctx ->
+                                android.widget.VideoView(ctx).apply {
+                                    val videoPath = if (assetFile.exists()) {
+                                        assetFile.absolutePath
+                                    } else {
+                                        "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+                                    }
+                                    setVideoPath(videoPath)
+                                    setOnPreparedListener { mp ->
+                                        mp.isLooping = true
+                                        start()
+                                    }
+                                    setMediaController(android.widget.MediaController(ctx).apply {
+                                        setAnchorView(this@apply)
+                                    })
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .aspectRatio(4f / 3f)
+                        )
+                    } else {
+                        AndroidView(
+                            factory = { ctx ->
+                                android.widget.ImageView(ctx).apply {
+                                    scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                                }
+                            },
+                            update = { imageView ->
+                                val imageUrl = getImageUrlForPage(currentPage.image)
+                                val targetSource = if (assetFile.exists()) assetFile else imageUrl
+                                com.bumptech.glide.Glide.with(imageView.context)
+                                    .load(targetSource)
+                                    .fitCenter()
+                                    .placeholder(android.R.drawable.ic_menu_gallery)
+                                    .error(android.R.drawable.ic_menu_gallery)
+                                    .into(imageView)
+                            },
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .aspectRatio(4f / 3f)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Bottom Narration and Question panel
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(4f / 1.1f),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Surface(
+                        color = Color(0xFF1E1B2E),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "🤖 小Ai: ",
+                                color = Color(0xFFD0BCFF),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = currentPage.text,
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    if (currentPage.type == "互动题页" && currentPage.question != null && currentPage.options != null) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = currentPage.question!!,
+                                color = Color(0xFFFFD8E4),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            currentPage.options!!.forEachIndexed { index, option ->
+                                val isSelected = selectedOption == index
+                                val isCorrectAnswer = index == currentPage.correct
+
+                                val backgroundColor = when {
+                                    answerSubmitted && isCorrectAnswer -> Color(0xFF4CAF50).copy(alpha = 0.3f)
+                                    answerSubmitted && isSelected && !isCorrectAnswer -> Color(0xFFE53935).copy(alpha = 0.3f)
+                                    isSelected -> Color(0xFF6750A4)
+                                    else -> Color(0xFF1D192B)
+                                }
+
                                 Surface(
-                                    color = Color(0xFF6750A4).copy(alpha = 0.3f),
-                                    shape = RoundedCornerShape(12.dp)
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            if (!answerSubmitted) {
+                                                selectedOption = index
+                                            }
+                                        },
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = backgroundColor
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Info,
-                                            contentDescription = null,
-                                            tint = Color(0xFFEADDFF),
-                                            modifier = Modifier.size(16.dp)
+                                        RadioButton(
+                                            selected = selectedOption == index,
+                                            onClick = {
+                                                if (!answerSubmitted) {
+                                                    selectedOption = index
+                                                }
+                                            }
                                         )
-                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
                                         Text(
-                                            text = if (assetFile.exists()) "U盘资源已加载: ${currentPage.image}" else "探奇智能互动多媒体教学: ${currentPage.image.ifEmpty { "飞机发射器" }}",
-                                            color = if (assetFile.exists()) Color(0xFF81C784) else Color(0xFFD0BCFF),
-                                            fontSize = 13.sp,
+                                            text = "${('A' + index)}. $option",
+                                            color = Color.White,
+                                            fontSize = 12.sp,
                                             fontWeight = FontWeight.Medium
                                         )
                                     }
                                 }
-
-                                Spacer(modifier = Modifier.height(12.dp))
-
-                                if (isVideoAsset) {
-                                    AndroidView(
-                                        factory = { ctx ->
-                                            android.widget.VideoView(ctx).apply {
-                                                val videoPath = if (assetFile.exists()) {
-                                                    assetFile.absolutePath
-                                                } else {
-                                                    "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
-                                                }
-                                                setVideoPath(videoPath)
-                                                setOnPreparedListener { mp ->
-                                                    mp.isLooping = true
-                                                    start()
-                                                }
-                                                // Add media controller for playback controls
-                                                setMediaController(android.widget.MediaController(ctx).apply {
-                                                    setAnchorView(this@apply)
-                                                })
-                                            }
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(220.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                    )
-                                } else {
-                                    AndroidView(
-                                        factory = { ctx ->
-                                            android.widget.ImageView(ctx).apply {
-                                                scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-                                            }
-                                        },
-                                        update = { imageView ->
-                                            val imageUrl = getImageUrlForPage(currentPage.image)
-                                            val targetSource = if (assetFile.exists()) assetFile else imageUrl
-                                            com.bumptech.glide.Glide.with(imageView.context)
-                                                .load(targetSource)
-                                                .placeholder(android.R.drawable.ic_menu_gallery)
-                                                .error(android.R.drawable.ic_menu_gallery)
-                                                .into(imageView)
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(220.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                    )
-                                }
-
-                                if (currentPage.action.isNotEmpty()) {
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    Surface(
-                                        color = Color(0xFFFFD8E4),
-                                        shape = RoundedCornerShape(8.dp)
-                                    ) {
-                                        Text(
-                                            text = "机器人动作触发: ${currentPage.action}",
-                                            color = Color(0xFF31111D),
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                        )
-                                    }
-                                }
                             }
                         }
+                    }
 
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        // Middle Section: Narration Text or Question Options
-                        Column(
-                            modifier = Modifier.fillMaxWidth()
+                    // Bottom Navigation Bar: Only 上一页 and 下一页
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFF1D192B), RoundedCornerShape(12.dp))
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                if (currentPageIndex > 0) {
+                                    currentPageIndex--
+                                    selectedOption = null
+                                    answerSubmitted = false
+                                }
+                            },
+                            enabled = currentPageIndex > 0,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                            modifier = Modifier.height(40.dp)
                         ) {
-                            // Speech bubble narration
-                            Surface(
-                                color = Color(0xFF49454F).copy(alpha = 0.5f),
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(16.dp),
-                                    verticalAlignment = Alignment.Top
-                                ) {
-                                    Text(
-                                        text = "🤖 小Ai老师: ",
-                                        color = Color(0xFFD0BCFF),
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    Text(
-                                        text = currentPage.text,
-                                        color = Color.White,
-                                        fontSize = 15.sp,
-                                        lineHeight = 22.sp,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                            }
-
-                            // If Question page
-                            if (currentPage.type == "互动题页" && currentPage.question != null && currentPage.options != null) {
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Text(
-                                    text = currentPage.question!!,
-                                    color = Color(0xFFFFD8E4),
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Spacer(modifier = Modifier.height(12.dp))
-
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    currentPage.options!!.forEachIndexed { index, option ->
-                                        val isSelected = selectedOption == index
-                                        val isCorrectAnswer = index == currentPage.correct
-
-                                        val backgroundColor = when {
-                                            answerSubmitted && isCorrectAnswer -> Color(0xFF4CAF50).copy(alpha = 0.3f)
-                                            answerSubmitted && isSelected && !isCorrectAnswer -> Color(0xFFE53935).copy(alpha = 0.3f)
-                                            isSelected -> Color(0xFF6750A4)
-                                            else -> Color(0xFF1D192B)
-                                        }
-
-                                        val borderColor = when {
-                                            answerSubmitted && isCorrectAnswer -> Color(0xFF4CAF50)
-                                            answerSubmitted && isSelected && !isCorrectAnswer -> Color(0xFFE53935)
-                                            isSelected -> Color(0xFFD0BCFF)
-                                            else -> Color.Transparent
-                                        }
-
-                                        Surface(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .border(2.dp, borderColor, RoundedCornerShape(12.dp))
-                                                .clickable {
-                                                    if (!answerSubmitted) {
-                                                        selectedOption = index
-                                                    }
-                                                },
-                                            shape = RoundedCornerShape(12.dp),
-                                            color = backgroundColor
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(14.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                RadioButton(
-                                                    selected = selectedOption == index,
-                                                    onClick = {
-                                                        if (!answerSubmitted) {
-                                                            selectedOption = index
-                                                        }
-                                                    }
-                                                )
-                                                Spacer(modifier = Modifier.width(8.dp))
-                                                Text(
-                                                    text = "${('A' + index)}. $option",
-                                                    color = Color.White,
-                                                    fontSize = 14.sp,
-                                                    fontWeight = FontWeight.Medium
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-
-                                if (!answerSubmitted) {
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    Button(
-                                        onClick = {
-                                            if (selectedOption != null) {
-                                                answerSubmitted = true
-                                            }
-                                        },
-                                        enabled = selectedOption != null,
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6750A4)),
-                                        modifier = Modifier.align(Alignment.End)
-                                    ) {
-                                        Text("提交答案")
-                                    }
-                                } else {
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    val isWin = selectedOption == currentPage.correct
-                                    Text(
-                                        text = if (isWin) "🎉 ${currentPage.successText}" else "❌ ${currentPage.failText}",
-                                        color = if (isWin) Color(0xFF81C784) else Color(0xFFE57373),
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
+                            Text("上一页", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         }
 
-                        // Bottom Navigation Footer
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 16.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            OutlinedButton(
-                                onClick = {
-                                    if (currentPageIndex > 0) {
-                                        currentPageIndex--
-                                        selectedOption = null
-                                        answerSubmitted = false
-                                    }
-                                },
-                                enabled = currentPageIndex > 0,
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
-                            ) {
-                                Text("上一页")
-                            }
-
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.Mic,
+                                contentDescription = "语音",
+                                tint = Color(0xFF81C784),
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "${currentPageIndex + 1} / ${pages.size}",
                                 color = Color(0xFFD0BCFF),
-                                fontSize = 14.sp
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold
                             )
+                        }
 
-                            Button(
-                                onClick = {
-                                    if (currentPageIndex < pages.size - 1) {
-                                        currentPageIndex++
-                                        selectedOption = null
-                                        answerSubmitted = false
-                                    } else {
-                                        onClose()
-                                    }
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6750A4))
-                            ) {
-                                Text(if (currentPageIndex < pages.size - 1) "下一页" else "完成课程")
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
+                        Button(
+                            onClick = {
+                                if (currentPageIndex < pages.size - 1) {
+                                    currentPageIndex++
+                                    selectedOption = null
+                                    answerSubmitted = false
+                                } else {
+                                    onClose()
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6750A4)),
+                            modifier = Modifier.height(40.dp)
+                        ) {
+                            Text(if (currentPageIndex < pages.size - 1) "下一页" else "完成", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
                         }
                     }
                 }
             }
+        }
+
+        // Floating Close Button at Top-Left Corner
+        IconButton(
+            onClick = onClose,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(16.dp)
+                .size(42.dp)
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.6f))
+                .border(1.dp, Color.White.copy(alpha = 0.3f), CircleShape)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = "退出全屏",
+                tint = Color.White,
+                modifier = Modifier.size(24.dp)
+            )
         }
     }
 }
@@ -658,4 +650,3 @@ private fun loadCoursePages(course: Course, context: android.content.Context): L
     }
     return getAirplaneCoursePages()
 }
-

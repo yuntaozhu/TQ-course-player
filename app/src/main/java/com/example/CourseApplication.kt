@@ -17,6 +17,51 @@ class CourseApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         setupGlobalExceptionHandler()
+        copyPlaneCourseAssets()
+    }
+
+    private fun copyPlaneCourseAssets() {
+        try {
+            val planeDir = File(filesDir, "plane_course")
+            if (!planeDir.exists()) {
+                planeDir.mkdirs()
+            }
+            val assetManager = assets
+            try {
+                val assetFiles = assetManager.list("plane_course")
+                if (assetFiles != null) {
+                    for (filename in assetFiles) {
+                        val outFile = File(planeDir, filename)
+                        if (!outFile.exists() || outFile.length() == 0L) {
+                            assetManager.open("plane_course/$filename").use { input ->
+                                FileOutputStream(outFile).use { output ->
+                                    input.copyTo(output)
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                // Ignore
+            }
+
+            val devPlaneDir = File("/app/app/src/plane_course")
+            if (devPlaneDir.exists() && devPlaneDir.isDirectory) {
+                val files = devPlaneDir.listFiles()
+                if (files != null) {
+                    for (f in files) {
+                        if (f.isFile) {
+                            val outFile = File(planeDir, f.name)
+                            if (!outFile.exists() || outFile.length() == 0L) {
+                                f.copyTo(outFile, overwrite = true)
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to copy plane course assets", e)
+        }
     }
 
     private fun setupGlobalExceptionHandler() {

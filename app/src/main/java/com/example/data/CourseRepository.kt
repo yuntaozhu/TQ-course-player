@@ -24,19 +24,25 @@ class CourseRepository(
     }
 
     suspend fun scanStorageForCourses(): Boolean = withContext(Dispatchers.IO) {
-        val planeCourseDir = File("/app/src/plane_course").takeIf { it.exists() }
-            ?: File(context.filesDir, "plane_course").takeIf { it.exists() }
+        val internalPlaneDir = File(context.filesDir, "plane_course")
+        if (!internalPlaneDir.exists()) {
+            internalPlaneDir.mkdirs()
+        }
+
+        val planeCourseDir = File("/app/app/src/plane_course").takeIf { it.exists() }
+            ?: File("/app/src/plane_course").takeIf { it.exists() }
+            ?: internalPlaneDir
 
         val possibleUDiskPaths = listOfNotNull(
-            planeCourseDir?.absolutePath,
+            internalPlaneDir.absolutePath,
+            planeCourseDir.absolutePath,
             "/storage/udisk0",
             "/storage/udisk0/xiaofei_courses",
             "/mnt/usb_storage",
             "/storage/usbotg",
             "/storage",
             Environment.getExternalStorageDirectory().absolutePath + "/xiaofei_courses",
-            Environment.getExternalStorageDirectory().absolutePath + "/udisk0",
-            context.filesDir.absolutePath + "/plane_course"
+            Environment.getExternalStorageDirectory().absolutePath + "/udisk0"
         )
 
         val scannedCourses = mutableListOf<Course>()
@@ -181,8 +187,10 @@ class CourseRepository(
     }
 
     private suspend fun seedSampleCoursesIfEmpty() {
-        val planeDir = File("/app/src/plane_course").takeIf { it.exists() }
-            ?: File(context.filesDir, "plane_course")
+        val internalPlaneDir = File(context.filesDir, "plane_course")
+        val planeDir = File("/app/app/src/plane_course").takeIf { it.exists() && it.listFiles()?.isNotEmpty() == true }
+            ?: File("/app/src/plane_course").takeIf { it.exists() && it.listFiles()?.isNotEmpty() == true }
+            ?: internalPlaneDir
 
         val planeCourseId = if (planeDir.exists()) planeDir.absolutePath else "sample_airplane"
         val planeContentPath = if (planeDir.exists() && File(planeDir, "course.json").exists()) {
