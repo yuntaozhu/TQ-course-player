@@ -227,42 +227,68 @@ fun CourseSlidesPlayer(
             return@DisposableEffect onDispose {}
         }
         var speechRecognizer: android.speech.SpeechRecognizer? = null
+        val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+        var isListening = false
+
+        val startVoiceListening = object : Runnable {
+            override fun run() {
+                if (speechRecognizer != null && !isListening) {
+                    try {
+                        val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                            putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
+                            putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                        }
+                        speechRecognizer?.startListening(intent)
+                        isListening = true
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                        mainHandler.postDelayed(this, 2000)
+                    }
+                }
+            }
+        }
+
         try {
             if (android.speech.SpeechRecognizer.isRecognitionAvailable(context)) {
                 speechRecognizer = android.speech.SpeechRecognizer.createSpeechRecognizer(context).apply {
                     setRecognitionListener(object : android.speech.RecognitionListener {
-                        override fun onReadyForSpeech(params: android.os.Bundle?) {}
+                        override fun onReadyForSpeech(params: android.os.Bundle?) {
+                            isListening = true
+                        }
                         override fun onBeginningOfSpeech() {}
                         override fun onRmsChanged(rmsdB: Float) {}
                         override fun onBufferReceived(buffer: ByteArray?) {}
-                        override fun onEndOfSpeech() {}
+                        override fun onEndOfSpeech() {
+                            isListening = false
+                        }
                         override fun onError(error: Int) {
-                            try {
-                                startListening(android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                                    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
-                                })
-                            } catch (e: Exception) {}
+                            isListening = false
+                            // Restart listening after 1 second on error/timeout
+                            mainHandler.postDelayed(startVoiceListening, 1000)
                         }
                         override fun onResults(results: android.os.Bundle?) {
+                            isListening = false
                             val matches = results?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)
                             if (!matches.isNullOrEmpty()) {
                                 handleVoiceCommand(matches[0])
                             }
-                            try {
-                                startListening(android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                                    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                    putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
-                                })
-                            } catch (e: Exception) {}
+                            mainHandler.postDelayed(startVoiceListening, 500)
                         }
-                        override fun onPartialResults(partialResults: android.os.Bundle?) {}
+                        override fun onPartialResults(partialResults: android.os.Bundle?) {
+                            val matches = partialResults?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)
+                            if (!matches.isNullOrEmpty()) {
+                                val partialText = matches[0]
+                                lastHeardCommand = "🎙️ 实时识别: \"$partialText\""
+                                // Instant match for quick navigation
+                                if (partialText.contains("上一页") || partialText.contains("下一页") || partialText.contains("探奇AI") || partialText.contains("小Ai")) {
+                                    handleVoiceCommand(partialText)
+                                }
+                            }
+                        }
                         override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
                     })
-                    startListening(android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                        putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
-                    })
+                    mainHandler.post(startVoiceListening)
                 }
             }
         } catch (e: Exception) {
@@ -271,6 +297,7 @@ fun CourseSlidesPlayer(
 
         onDispose {
             try {
+                mainHandler.removeCallbacks(startVoiceListening)
                 speechRecognizer?.stopListening()
                 speechRecognizer?.destroy()
             } catch (e: Exception) {}
