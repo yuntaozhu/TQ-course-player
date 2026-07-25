@@ -184,9 +184,18 @@ fun CourseSlidesPlayer(
     var lastHeardCommand by remember { mutableStateOf("🎙️ 语音控制已就绪: 请说『上一页』、『下一页』或『探奇AI』") }
 
     val handleVoiceCommand: (String) -> Unit = { spoken ->
+        android.util.Log.i("VoiceControlDebug", "handleVoiceCommand executed with text: \"$spoken\" at page index: $currentPageIndex")
         lastHeardCommand = "🎙️ 识别到指令: \"$spoken\""
+        // Export logcat to USB when command is processed to aid debugging
+        try {
+            com.example.utils.LogManager(context).exportLogcatToUsb()
+        } catch (e: Exception) {
+            android.util.Log.e("VoiceControlDebug", "Failed to export logs on voice command", e)
+        }
+
         when {
             spoken.contains("上一页") || spoken.contains("向前") || spoken.contains("退后") || spoken.contains("返回") -> {
+                android.util.Log.i("VoiceControlDebug", "Matched command: PREV PAGE")
                 if (currentPageIndex > 0) {
                     currentPageIndex--
                     selectedOption = null
@@ -196,6 +205,7 @@ fun CourseSlidesPlayer(
                 }
             }
             spoken.contains("下一页") || spoken.contains("向后") || spoken.contains("继续") || spoken.contains("发射") || spoken.contains("开始") || spoken.contains("下一步") -> {
+                android.util.Log.i("VoiceControlDebug", "Matched command: NEXT PAGE")
                 if (currentPageIndex < pages.size - 1) {
                     currentPageIndex++
                     selectedOption = null
@@ -207,11 +217,13 @@ fun CourseSlidesPlayer(
                 }
             }
             spoken.contains("小Ai") || spoken.contains("小AI") || spoken.contains("探奇") || spoken.contains("对话") || spoken.contains("随堂") || spoken.contains("助手") -> {
+                android.util.Log.i("VoiceControlDebug", "Matched command: AI ASSISTANT")
                 showAiChatOverlay = true
                 tts?.speak("探奇AI随堂小助手随时为您服务", TextToSpeech.QUEUE_FLUSH, null, null)
                 executeRobotHardwareAction(context, "head_center;wave_hand")
             }
             else -> {
+                android.util.Log.i("VoiceControlDebug", "Matched command: QUERY AI with text: $spoken")
                 if (showAiChatOverlay) {
                     sendQueryToTanqiAi(spoken)
                 } else {
@@ -223,7 +235,9 @@ fun CourseSlidesPlayer(
     }
 
     DisposableEffect(hasAudioPermission) {
+        android.util.Log.i("VoiceControlDebug", "DisposableEffect triggered. hasAudioPermission = $hasAudioPermission")
         if (!hasAudioPermission) {
+            android.util.Log.w("VoiceControlDebug", "Record audio permission not granted. Skipping SpeechRecognizer setup.")
             return@DisposableEffect onDispose {}
         }
         var speechRecognizer: android.speech.SpeechRecognizer? = null
@@ -234,6 +248,7 @@ fun CourseSlidesPlayer(
             override fun run() {
                 if (speechRecognizer != null && !isListening) {
                     try {
+                        android.util.Log.i("VoiceControlDebug", "Starting voice recognition listening...")
                         val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                             putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                             putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
@@ -242,34 +257,65 @@ fun CourseSlidesPlayer(
                         speechRecognizer?.startListening(intent)
                         isListening = true
                     } catch (e: Exception) {
-                        e.printStackTrace()
+                        android.util.Log.e("VoiceControlDebug", "Exception in startListening", e)
                         mainHandler.postDelayed(this, 2000)
                     }
+                } else {
+                    android.util.Log.d("VoiceControlDebug", "Skipped startListening: speechRecognizer is null or already listening (isListening=$isListening)")
                 }
             }
         }
 
         try {
-            if (android.speech.SpeechRecognizer.isRecognitionAvailable(context)) {
+            val isAvailable = android.speech.SpeechRecognizer.isRecognitionAvailable(context)
+            android.util.Log.i("VoiceControlDebug", "SpeechRecognizer.isRecognitionAvailable = $isAvailable")
+            if (isAvailable) {
                 speechRecognizer = android.speech.SpeechRecognizer.createSpeechRecognizer(context).apply {
                     setRecognitionListener(object : android.speech.RecognitionListener {
                         override fun onReadyForSpeech(params: android.os.Bundle?) {
+                            android.util.Log.i("VoiceControlDebug", "SpeechRecognizer onReadyForSpeech")
                             isListening = true
                         }
-                        override fun onBeginningOfSpeech() {}
+                        override fun onBeginningOfSpeech() {
+                            android.util.Log.i("VoiceControlDebug", "SpeechRecognizer onBeginningOfSpeech")
+                        }
                         override fun onRmsChanged(rmsdB: Float) {}
                         override fun onBufferReceived(buffer: ByteArray?) {}
                         override fun onEndOfSpeech() {
+                            android.util.Log.i("VoiceControlDebug", "SpeechRecognizer onEndOfSpeech")
                             isListening = false
                         }
                         override fun onError(error: Int) {
                             isListening = false
+                            val errorDesc = when (error) {
+                                android.speech.SpeechRecognizer.ERROR_AUDIO -> "ERROR_AUDIO"
+                                android.speech.SpeechRecognizer.ERROR_CLIENT -> "ERROR_CLIENT"
+                                android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "ERROR_INSUFFICIENT_PERMISSIONS"
+                                android.speech.SpeechRecognizer.ERROR_NETWORK -> "ERROR_NETWORK"
+                                android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "ERROR_NETWORK_TIMEOUT"
+                                android.speech.SpeechRecognizer.ERROR_NO_MATCH -> "ERROR_NO_MATCH"
+                                android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "ERROR_RECOGNIZER_BUSY"
+                                android.speech.SpeechRecognizer.ERROR_SERVER -> "ERROR_SERVER"
+                                android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "ERROR_SPEECH_TIMEOUT"
+                                else -> "UNKNOWN_ERROR ($error)"
+                            }
+                            android.util.Log.e("VoiceControlDebug", "SpeechRecognizer onError: $errorDesc ($error)")
+                            if (error == android.speech.SpeechRecognizer.ERROR_NO_MATCH || error == android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                                tts?.speak("未检测到有效语音指令，请说上一页、下一页或呼叫探奇AI", TextToSpeech.QUEUE_FLUSH, null, null)
+                            }
+                            // Export logcat on error for debugging
+                            try {
+                                com.example.utils.LogManager(context).exportLogcatToUsb()
+                            } catch (ex: Exception) {
+                                android.util.Log.e("VoiceControlDebug", "Failed to export logs on voice error", ex)
+                            }
                             // Restart listening after 1 second on error/timeout
                             mainHandler.postDelayed(startVoiceListening, 1000)
                         }
                         override fun onResults(results: android.os.Bundle?) {
                             isListening = false
                             val matches = results?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)
+                            android.util.Log.i("VoiceControlDebug", "SpeechRecognizer onResults: matches=$matches")
                             if (!matches.isNullOrEmpty()) {
                                 handleVoiceCommand(matches[0])
                             }
@@ -279,28 +325,36 @@ fun CourseSlidesPlayer(
                             val matches = partialResults?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)
                             if (!matches.isNullOrEmpty()) {
                                 val partialText = matches[0]
+                                android.util.Log.d("VoiceControlDebug", "SpeechRecognizer onPartialResults: \"$partialText\"")
                                 lastHeardCommand = "🎙️ 实时识别: \"$partialText\""
                                 // Instant match for quick navigation
-                                if (partialText.contains("上一页") || partialText.contains("下一页") || partialText.contains("探奇AI") || partialText.contains("小Ai")) {
+                                if (partialText.contains("上一页") || partialText.contains("下一页") || partialText.contains("探奇AI") || partialText.contains("小Ai") || partialText.contains("小AI")) {
                                     handleVoiceCommand(partialText)
                                 }
                             }
                         }
-                        override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
+                        override fun onEvent(eventType: Int, params: android.os.Bundle?) {
+                            android.util.Log.d("VoiceControlDebug", "SpeechRecognizer onEvent: eventType=$eventType")
+                        }
                     })
                     mainHandler.post(startVoiceListening)
                 }
+            } else {
+                android.util.Log.e("VoiceControlDebug", "SpeechRecognizer is NOT available on this device/tablet.")
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.e("VoiceControlDebug", "Exception initializing SpeechRecognizer", e)
         }
 
         onDispose {
+            android.util.Log.i("VoiceControlDebug", "DisposableEffect onDispose: destroying SpeechRecognizer and cleaning up.")
             try {
                 mainHandler.removeCallbacks(startVoiceListening)
                 speechRecognizer?.stopListening()
                 speechRecognizer?.destroy()
-            } catch (e: Exception) {}
+            } catch (e: Exception) {
+                android.util.Log.e("VoiceControlDebug", "Exception during SpeechRecognizer cleanup", e)
+            }
         }
     }
 

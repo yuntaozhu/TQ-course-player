@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.os.Build
 import android.util.Log
+import com.example.utils.LogManager
 import java.io.File
 import java.io.FileOutputStream
 import java.io.PrintWriter
@@ -18,6 +19,9 @@ class CourseApplication : Application() {
         super.onCreate()
         setupGlobalExceptionHandler()
         copyPlaneCourseAssets()
+        Thread {
+            LogManager(this).exportLogcatToUsb()
+        }.start()
     }
 
     private fun copyPlaneCourseAssets() {
