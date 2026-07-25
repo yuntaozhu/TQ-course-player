@@ -1,12 +1,16 @@
 package com.example.ui.components
 
 import android.app.Activity
+import android.speech.tts.TextToSpeech
 import android.view.WindowManager
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -14,6 +18,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,6 +32,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.Course
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Locale
 
 data class CoursePage(
     val type: String,
@@ -41,6 +52,11 @@ data class CoursePage(
     val failText: String = ""
 )
 
+data class AiChatMessage(
+    val sender: String, // "user" or "assistant"
+    val content: String
+)
+
 @Composable
 fun CourseSlidesPlayer(
     course: Course,
@@ -48,11 +64,28 @@ fun CourseSlidesPlayer(
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
+    val coroutineScope = rememberCoroutineScope()
 
     DisposableEffect(Unit) {
         activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose {
             activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    // TTS Voice synthesis setup
+    var tts by remember { mutableStateOf<TextToSpeech?>(null) }
+    DisposableEffect(context) {
+        var ttsInstance: TextToSpeech? = null
+        ttsInstance = TextToSpeech(context) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                ttsInstance?.language = Locale.CHINESE
+            }
+        }
+        tts = ttsInstance
+        onDispose {
+            ttsInstance?.stop()
+            ttsInstance?.shutdown()
         }
     }
 
@@ -62,6 +95,25 @@ fun CourseSlidesPlayer(
     var answerSubmitted by remember { mutableStateOf(false) }
 
     val currentPage = pages[currentPageIndex]
+
+    // AI Chat Overlay State
+    var showAiChatOverlay by remember { mutableStateOf(false) }
+    var aiChatMessages by remember {
+        mutableStateOf(
+            listOf(
+                AiChatMessage("assistant", "你好呀！我是探奇AI机器人助教。今天我们在学习《${course.title}》，有什么关于搭建或科学原理的问题，随时问我哦！🤖")
+            )
+        )
+    }
+    var userPromptInput by remember { mutableStateOf("") }
+    var isAiLoading by remember { mutableStateOf(false) }
+
+    // Execute Robot Hardware Action when page changes
+    LaunchedEffect(currentPageIndex) {
+        if (currentPage.action.isNotEmpty()) {
+            executeRobotHardwareAction(context, currentPage.action)
+        }
+    }
 
     // Determine local resource directory for plane_course assets
     val courseDir = remember(course) {
@@ -123,8 +175,9 @@ fun CourseSlidesPlayer(
                                             onClose()
                                         }
                                     }
-                                    spoken.contains("小Ai") || spoken.contains("小AI") -> {
-                                        lastHeardCommand = "🤖 小Ai机器人: 收到！随时为您服务"
+                                    spoken.contains("小Ai") || spoken.contains("小AI") || spoken.contains("探奇") || spoken.contains("对话") -> {
+                                        showAiChatOverlay = true
+                                        lastHeardCommand = "🤖 探奇AI机器人: 收到！展开随堂问答"
                                     }
                                 }
                             }
@@ -190,6 +243,31 @@ fun CourseSlidesPlayer(
         }
     }
 
+    // Helper function to handle sending user message to Tanqi AI Service
+    fun sendQueryToTanqiAi(queryText: String) {
+        if (queryText.isBlank() || isAiLoading) return
+        val userMsg = queryText.trim()
+        userPromptInput = ""
+        aiChatMessages = aiChatMessages + AiChatMessage("user", userMsg)
+        isAiLoading = true
+
+        coroutineScope.launch {
+            val (reply, action) = fetchTanqiAiResponse(
+                userQuery = userMsg,
+                pageContext = currentPage.text,
+                questionContext = currentPage.question
+            )
+            isAiLoading = false
+            aiChatMessages = aiChatMessages + AiChatMessage("assistant", reply)
+
+            // Speak response via TTS
+            tts?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, null)
+
+            // Trigger robot action if recommended or default friendly gesture
+            executeRobotHardwareAction(context, action ?: "wave_hand;head_up;head_center")
+        }
+    }
+
     // True Immersive Full-Screen Layout (1024x768 4:3 aspect ratio scaling, no system/app headers, only 上一页 / 下一页)
     var dragOffsetX by remember { mutableStateOf(0f) }
 
@@ -241,7 +319,7 @@ fun CourseSlidesPlayer(
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Top header space for close button alignment
+                // Top header space for buttons alignment
                 Spacer(modifier = Modifier.height(36.dp))
 
                 // Top Media Resource Container strictly scaled to 1024x768 (4:3)
@@ -458,7 +536,7 @@ fun CourseSlidesPlayer(
             }
         }
 
-        // Floating Close Button at Top-Left Corner with safe padding
+        // Top-Left Floating Close Button
         IconButton(
             onClick = onClose,
             modifier = Modifier
@@ -476,6 +554,342 @@ fun CourseSlidesPlayer(
                 modifier = Modifier.size(24.dp)
             )
         }
+
+        // Top-Right Floating "🤖 探奇 AI" Button
+        Surface(
+            onClick = { showAiChatOverlay = true },
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(16.dp),
+            shape = RoundedCornerShape(20.dp),
+            color = Color(0xFF6750A4),
+            border = BorderStroke(1.dp, Color(0xFFD0BCFF))
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.SmartToy,
+                    contentDescription = "探奇AI",
+                    tint = Color(0xFFFFD8E4),
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "🤖 探奇 AI 对话",
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        // Tanqi AI Dialogue Overlay Panel
+        if (showAiChatOverlay) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.75f)),
+                color = Color.Transparent
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth(0.92f)
+                            .fillMaxHeight(0.85f),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF1D192B)),
+                        border = BorderStroke(1.dp, Color(0xFF6750A4))
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(16.dp)
+                        ) {
+                            // Header
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.SmartToy,
+                                        contentDescription = null,
+                                        tint = Color(0xFFD0BCFF),
+                                        modifier = Modifier.size(24.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "探奇 AI 随堂小助手",
+                                        color = Color.White,
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                IconButton(onClick = { showAiChatOverlay = false }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "关闭",
+                                        tint = Color.White
+                                    )
+                                }
+                            }
+
+                            Divider(
+                                modifier = Modifier.padding(vertical = 8.dp),
+                                color = Color.White.copy(alpha = 0.1f)
+                            )
+
+                            // Quick Prompt Preset Chips
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                val presets = listOf("解释原理", "出个测试题", "为什么能动？", "用大白话说说")
+                                presets.forEach { chipText ->
+                                    Surface(
+                                        onClick = { sendQueryToTanqiAi(chipText) },
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = Color(0xFF4A4458)
+                                    ) {
+                                        Text(
+                                            text = chipText,
+                                            color = Color(0xFFE8DEF8),
+                                            fontSize = 11.sp,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            // Chat Messages List
+                            LazyColumn(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                items(aiChatMessages) { msg ->
+                                    val isUser = msg.sender == "user"
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start
+                                    ) {
+                                        Surface(
+                                            shape = RoundedCornerShape(
+                                                topStart = 16.dp,
+                                                topEnd = 16.dp,
+                                                bottomStart = if (isUser) 16.dp else 4.dp,
+                                                bottomEnd = if (isUser) 4.dp else 16.dp
+                                            ),
+                                            color = if (isUser) Color(0xFF6750A4) else Color(0xFF2B2640),
+                                            modifier = Modifier.widthIn(max = 280.dp)
+                                        ) {
+                                            Text(
+                                                text = msg.content,
+                                                color = Color.White,
+                                                fontSize = 13.sp,
+                                                lineHeight = 18.sp,
+                                                modifier = Modifier.padding(12.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                                if (isAiLoading) {
+                                    item {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.Start
+                                        ) {
+                                            Surface(
+                                                shape = RoundedCornerShape(12.dp),
+                                                color = Color(0xFF2B2640)
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.padding(12.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    CircularProgressIndicator(
+                                                        modifier = Modifier.size(16.dp),
+                                                        color = Color(0xFFD0BCFF),
+                                                        strokeWidth = 2.dp
+                                                    )
+                                                    Spacer(modifier = Modifier.width(8.dp))
+                                                    Text(
+                                                        text = "探奇 AI 正在思考中...",
+                                                        color = Color(0xFFCCC2DC),
+                                                        fontSize = 12.sp
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            // Input Row
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                OutlinedTextField(
+                                    value = userPromptInput,
+                                    onValueChange = { userPromptInput = it },
+                                    placeholder = { Text("问问探奇AI...", color = Color.Gray, fontSize = 13.sp) },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(24.dp),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedContainerColor = Color(0xFF252136),
+                                        unfocusedContainerColor = Color(0xFF252136),
+                                        focusedTextColor = Color.White,
+                                        unfocusedTextColor = Color.White
+                                    ),
+                                    singleLine = true
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Button(
+                                    onClick = { sendQueryToTanqiAi(userPromptInput) },
+                                    enabled = userPromptInput.isNotBlank() && !isAiLoading,
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6750A4))
+                                ) {
+                                    Text("发送", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Helper to call Tanqi AI Service API (https://tanqibot.up.railway.app/chat)
+private suspend fun fetchTanqiAiResponse(
+    userQuery: String,
+    pageContext: String,
+    questionContext: String?
+): Pair<String, String?> {
+    return withContext(Dispatchers.IO) {
+        try {
+            val url = java.net.URL("https://tanqibot.up.railway.app/chat")
+            val conn = url.openConnection() as java.net.HttpURLConnection
+            conn.requestMethod = "POST"
+            conn.setRequestProperty("Content-Type", "application/json")
+            conn.connectTimeout = 6000
+            conn.readTimeout = 10000
+            conn.doOutput = true
+
+            val promptText = "【当前课件内容】: $pageContext " +
+                    (if (!questionContext.isNullOrEmpty()) "【当前问题】: $questionContext " else "") +
+                    "\n【提问】: $userQuery"
+
+            val bodyJson = JSONObject().apply {
+                put("message", promptText)
+                put("system_prompt", "你是探奇机器人，专为幼儿园小朋友解答科学与搭建问题的可爱助手，用简短、充满鼓励的童趣口吻回答。")
+                val messagesArray = JSONArray().apply {
+                    put(JSONObject().apply {
+                        put("role", "system")
+                        put("content", "你是探奇机器人，专为幼儿园小朋友解答科学与搭建问题的可爱助手，用简短、充满鼓励的童趣口吻回答。")
+                    })
+                    put(JSONObject().apply {
+                        put("role", "user")
+                        put("content", promptText)
+                    })
+                }
+                put("messages", messagesArray)
+            }
+
+            conn.outputStream.use { os ->
+                os.write(bodyJson.toString().toByteArray(Charsets.UTF_8))
+            }
+
+            val statusCode = conn.responseCode
+            val responseStream = if (statusCode in 200..299) conn.inputStream else conn.errorStream
+            val responseText = responseStream.bufferedReader().use { it.readText() }
+
+            if (statusCode in 200..299) {
+                val resObj = JSONObject(responseText)
+                val reply = resObj.optString("reply", resObj.optString("response", resObj.optString("text", "")))
+                val action = if (resObj.has("action")) resObj.optString("action") else null
+                if (reply.isNotEmpty()) {
+                    Pair(reply, action)
+                } else {
+                    val choices = resObj.optJSONArray("choices")
+                    if (choices != null && choices.length() > 0) {
+                        val msg = choices.getJSONObject(0).optJSONObject("message")
+                        val content = msg?.optString("content", "") ?: ""
+                        Pair(content, action)
+                    } else {
+                        Pair("小探奇听到啦！这个现象非常有趣，让我们一起接着探索吧！", "wave_hand;head_up")
+                    }
+                }
+            } else {
+                Pair("小探奇正在思考中呢，让我们继续探索下一页吧！", "head_up;head_center")
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            // Kid-friendly intelligent fallback responses
+            val fallbackReply = when {
+                userQuery.contains("原理") || userQuery.contains("为什么") -> "这是因为我们利用了力学的原理，通过结构的组合让它变得非常稳定和好玩哦！"
+                userQuery.contains("测试") || userQuery.contains("难题") || userQuery.contains("题") -> "思考小难题时间到！请问小朋友，今天作品里最关键的零件叫什么名字呢？"
+                userQuery.contains("用大白话说") || userQuery.contains("听得懂") -> "就像小朋友用积木搭城堡一样，只要按顺序扣紧，飞机就能顺畅发射出去啦！"
+                else -> "小探奇收到你的提问啦！跟着小Ai老师继续看课件，就能找到答案哦！"
+            }
+            Pair(fallbackReply, "wave_hand;head_up;head_center")
+        }
+    }
+}
+
+// Helper to execute hardware robot head/hand actions via reflection or system service
+private fun executeRobotHardwareAction(context: android.content.Context, actionStr: String) {
+    if (actionStr.isEmpty()) return
+    try {
+        val robotMgrClass = Class.forName("android.hardware.RobotManager")
+        val robotMgr = context.getSystemService("robot") ?: return
+        val actions = actionStr.split(";")
+        for (act in actions) {
+            val trimmed = act.trim()
+            when {
+                trimmed.contains("head_up") -> {
+                    robotMgrClass.getMethod("robot_head_control", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                        .invoke(robotMgr, 4, 0)
+                }
+                trimmed.contains("head_center") -> {
+                    robotMgrClass.getMethod("robot_head_control", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                        .invoke(robotMgr, 0, 0)
+                }
+                trimmed.contains("shake_head") -> {
+                    robotMgrClass.getMethod("robot_head_control", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                        .invoke(robotMgr, 1, 0)
+                }
+                trimmed.contains("wave_hand") || trimmed.contains("raise_hand") -> {
+                    robotMgrClass.getMethod("robot_hand_control", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                        .invoke(robotMgr, 1, 0)
+                }
+                trimmed.contains("reset") -> {
+                    robotMgrClass.getMethod("robot_hand_control", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                        .invoke(robotMgr, 0, 0)
+                    robotMgrClass.getMethod("robot_head_control", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                        .invoke(robotMgr, 0, 0)
+                }
+            }
+        }
+    } catch (e: Exception) {
+        // Fallback gracefully on non-hardware platforms
     }
 }
 
