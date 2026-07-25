@@ -1,8 +1,13 @@
 package com.example.ui.components
 
 import android.app.Activity
+import android.Manifest
+import android.content.pm.PackageManager
 import android.speech.tts.TextToSpeech
 import android.view.WindowManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -96,6 +101,23 @@ fun CourseSlidesPlayer(
     var answerSubmitted by remember { mutableStateOf(false) }
 
     val currentPage = pages[currentPageIndex]
+
+    // Request RECORD_AUDIO permission for SpeechRecognizer
+    var hasAudioPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        hasAudioPermission = isGranted
+    }
+    LaunchedEffect(Unit) {
+        if (!hasAudioPermission) {
+            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
 
     // AI Chat Overlay State
     var showAiChatOverlay by remember { mutableStateOf(false) }
@@ -200,7 +222,10 @@ fun CourseSlidesPlayer(
         }
     }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(hasAudioPermission) {
+        if (!hasAudioPermission) {
+            return@DisposableEffect onDispose {}
+        }
         var speechRecognizer: android.speech.SpeechRecognizer? = null
         try {
             if (android.speech.SpeechRecognizer.isRecognitionAvailable(context)) {
