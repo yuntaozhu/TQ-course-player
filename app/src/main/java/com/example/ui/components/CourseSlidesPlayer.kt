@@ -29,6 +29,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.Course
@@ -131,8 +132,73 @@ fun CourseSlidesPlayer(
         }
     }
 
-    // Voice Control setup via SpeechRecognizer
-    var lastHeardCommand by remember { mutableStateOf("🎙️ 语音控制已就绪: 请说『上一页』或『下一页』") }
+    // Helper function to handle sending user message to Tanqi AI Service
+    val sendQueryToTanqiAi: (String) -> Unit = { queryText ->
+        if (queryText.isNotBlank() && !isAiLoading) {
+            val userMsg = queryText.trim()
+            userPromptInput = ""
+            aiChatMessages = aiChatMessages + AiChatMessage("user", userMsg)
+            isAiLoading = true
+
+            coroutineScope.launch {
+                val (reply, action) = fetchTanqiAiResponse(
+                    userQuery = userMsg,
+                    pageContext = currentPage.text,
+                    questionContext = currentPage.question
+                )
+                isAiLoading = false
+                aiChatMessages = aiChatMessages + AiChatMessage("assistant", reply)
+
+                // Speak response via TTS
+                tts?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, null)
+
+                // Trigger robot action if recommended or default friendly gesture
+                executeRobotHardwareAction(context, action ?: "wave_hand;head_up;head_center")
+            }
+        }
+    }
+
+    // Voice Control setup via SpeechRecognizer & unified voice command handler
+    var lastHeardCommand by remember { mutableStateOf("🎙️ 语音控制已就绪: 请说『上一页』、『下一页』或『探奇AI』") }
+
+    val handleVoiceCommand: (String) -> Unit = { spoken ->
+        lastHeardCommand = "🎙️ 识别到指令: \"$spoken\""
+        when {
+            spoken.contains("上一页") || spoken.contains("向前") || spoken.contains("退后") || spoken.contains("返回") -> {
+                if (currentPageIndex > 0) {
+                    currentPageIndex--
+                    selectedOption = null
+                    answerSubmitted = false
+                    tts?.speak("已为您切换到上一页", TextToSpeech.QUEUE_FLUSH, null, null)
+                    executeRobotHardwareAction(context, "wave_hand;head_up")
+                }
+            }
+            spoken.contains("下一页") || spoken.contains("向后") || spoken.contains("继续") || spoken.contains("发射") || spoken.contains("开始") || spoken.contains("下一步") -> {
+                if (currentPageIndex < pages.size - 1) {
+                    currentPageIndex++
+                    selectedOption = null
+                    answerSubmitted = false
+                    tts?.speak("已为您切换到下一页", TextToSpeech.QUEUE_FLUSH, null, null)
+                    executeRobotHardwareAction(context, "wave_hand;head_up")
+                } else {
+                    onClose()
+                }
+            }
+            spoken.contains("小Ai") || spoken.contains("小AI") || spoken.contains("探奇") || spoken.contains("对话") || spoken.contains("随堂") || spoken.contains("助手") -> {
+                showAiChatOverlay = true
+                tts?.speak("探奇AI随堂小助手随时为您服务", TextToSpeech.QUEUE_FLUSH, null, null)
+                executeRobotHardwareAction(context, "head_center;wave_hand")
+            }
+            else -> {
+                if (showAiChatOverlay) {
+                    sendQueryToTanqiAi(spoken)
+                } else {
+                    showAiChatOverlay = true
+                    sendQueryToTanqiAi(spoken)
+                }
+            }
+        }
+    }
 
     DisposableEffect(Unit) {
         var speechRecognizer: android.speech.SpeechRecognizer? = null
@@ -156,30 +222,7 @@ fun CourseSlidesPlayer(
                         override fun onResults(results: android.os.Bundle?) {
                             val matches = results?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)
                             if (!matches.isNullOrEmpty()) {
-                                val spoken = matches[0]
-                                lastHeardCommand = "🎙️ 识别到指令: \"$spoken\""
-                                when {
-                                    spoken.contains("上一页") || spoken.contains("向前") || spoken.contains("退后") || spoken.contains("返回") -> {
-                                        if (currentPageIndex > 0) {
-                                            currentPageIndex--
-                                            selectedOption = null
-                                            answerSubmitted = false
-                                        }
-                                    }
-                                    spoken.contains("下一页") || spoken.contains("向后") || spoken.contains("继续") || spoken.contains("发射") || spoken.contains("开始") || spoken.contains("下一步") -> {
-                                        if (currentPageIndex < pages.size - 1) {
-                                            currentPageIndex++
-                                            selectedOption = null
-                                            answerSubmitted = false
-                                        } else {
-                                            onClose()
-                                        }
-                                    }
-                                    spoken.contains("小Ai") || spoken.contains("小AI") || spoken.contains("探奇") || spoken.contains("对话") -> {
-                                        showAiChatOverlay = true
-                                        lastHeardCommand = "🤖 探奇AI机器人: 收到！展开随堂问答"
-                                    }
-                                }
+                                handleVoiceCommand(matches[0])
                             }
                             try {
                                 startListening(android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
@@ -240,31 +283,6 @@ fun CourseSlidesPlayer(
             mediaPlayer?.stop()
             mediaPlayer?.release()
             mediaPlayer = null
-        }
-    }
-
-    // Helper function to handle sending user message to Tanqi AI Service
-    fun sendQueryToTanqiAi(queryText: String) {
-        if (queryText.isBlank() || isAiLoading) return
-        val userMsg = queryText.trim()
-        userPromptInput = ""
-        aiChatMessages = aiChatMessages + AiChatMessage("user", userMsg)
-        isAiLoading = true
-
-        coroutineScope.launch {
-            val (reply, action) = fetchTanqiAiResponse(
-                userQuery = userMsg,
-                pageContext = currentPage.text,
-                questionContext = currentPage.question
-            )
-            isAiLoading = false
-            aiChatMessages = aiChatMessages + AiChatMessage("assistant", reply)
-
-            // Speak response via TTS
-            tts?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, null)
-
-            // Trigger robot action if recommended or default friendly gesture
-            executeRobotHardwareAction(context, action ?: "wave_hand;head_up;head_center")
         }
     }
 
@@ -463,6 +481,67 @@ fun CourseSlidesPlayer(
                                             fontWeight = FontWeight.Medium
                                         )
                                     }
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    // Voice Control Status & Simulation Bar
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color(0xFF2B2640),
+                        border = BorderStroke(1.dp, Color(0xFF4A4458))
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Mic,
+                                    contentDescription = "语音",
+                                    tint = Color(0xFF81C784),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = lastHeardCommand,
+                                    color = Color(0xFFE8DEF8),
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Surface(
+                                    onClick = { handleVoiceCommand("上一页") },
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = Color(0xFF4A4458)
+                                ) {
+                                    Text("🎤上一页", color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp))
+                                }
+                                Surface(
+                                    onClick = { handleVoiceCommand("下一页") },
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = Color(0xFF4A4458)
+                                ) {
+                                    Text("🎤下一页", color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp))
+                                }
+                                Surface(
+                                    onClick = { handleVoiceCommand("探奇AI") },
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = Color(0xFF6750A4)
+                                ) {
+                                    Text("🤖探奇AI", color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp))
                                 }
                             }
                         }
