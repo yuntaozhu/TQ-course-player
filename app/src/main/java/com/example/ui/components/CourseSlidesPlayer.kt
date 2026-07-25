@@ -38,8 +38,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.Course
-import com.example.service.RobotHardwareManager
-import com.example.service.VoicePageController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -78,7 +76,6 @@ fun CourseSlidesPlayer(
         activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose {
             activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            RobotHardwareManager.resetAllHardware(context)
         }
     }
 
@@ -133,8 +130,6 @@ fun CourseSlidesPlayer(
     }
     var userPromptInput by remember { mutableStateOf("") }
     var isAiLoading by remember { mutableStateOf(false) }
-    var showVoiceSimulatorDialog by remember { mutableStateOf(false) }
-    var isVoiceControlActive by remember { mutableStateOf(true) }
 
     // Execute Robot Hardware Action when page changes
     LaunchedEffect(currentPageIndex) {
@@ -187,20 +182,14 @@ fun CourseSlidesPlayer(
 
     // Voice Control setup via SpeechRecognizer & unified voice command handler
     var lastHeardCommand by remember { mutableStateOf("🎙️ 语音控制已就绪: 请说『上一页』、『下一页』或『探奇AI』") }
+    var isListening by remember { mutableStateOf(false) }
+    var recognizerError by remember { mutableStateOf<Int?>(null) }
 
     val handleVoiceCommand: (String) -> Unit = { spoken ->
-        android.util.Log.i("VoiceControlDebug", "handleVoiceCommand executed with text: \"$spoken\" at page index: $currentPageIndex")
         lastHeardCommand = "🎙️ 识别到指令: \"$spoken\""
-        // Export logcat to USB when command is processed to aid debugging
-        try {
-            com.example.utils.LogManager(context).exportLogcatToUsb()
-        } catch (e: Exception) {
-            android.util.Log.e("VoiceControlDebug", "Failed to export logs on voice command", e)
-        }
-
+        recognizerError = null
         when {
             spoken.contains("上一页") || spoken.contains("向前") || spoken.contains("退后") || spoken.contains("返回") -> {
-                android.util.Log.i("VoiceControlDebug", "Matched command: PREV PAGE")
                 if (currentPageIndex > 0) {
                     currentPageIndex--
                     selectedOption = null
@@ -210,7 +199,6 @@ fun CourseSlidesPlayer(
                 }
             }
             spoken.contains("下一页") || spoken.contains("向后") || spoken.contains("继续") || spoken.contains("发射") || spoken.contains("开始") || spoken.contains("下一步") -> {
-                android.util.Log.i("VoiceControlDebug", "Matched command: NEXT PAGE")
                 if (currentPageIndex < pages.size - 1) {
                     currentPageIndex++
                     selectedOption = null
@@ -221,218 +209,113 @@ fun CourseSlidesPlayer(
                     onClose()
                 }
             }
-            spoken.contains("小i") || spoken.contains("小I") || spoken.contains("小Ai") || spoken.contains("小AI") || spoken.contains("探奇") -> {
-                if (spoken.length <= 6 || spoken == "小i" || spoken == "小i小i" || spoken.contains("唤醒")) {
-                    android.util.Log.i("VoiceControlDebug", "Matched wake word: 小i (staying in CourseSlidesPlayer)")
-                    lastHeardCommand = "🎙️ 小i已唤醒: 请说『上一页』或『下一页』"
-                    tts?.speak("小i已唤醒，请说上一页或下一页", TextToSpeech.QUEUE_FLUSH, null, null)
-                    executeRobotHardwareAction(context, "head_center;wave_hand")
-                } else {
-                    android.util.Log.i("VoiceControlDebug", "Matched AI query with wake word")
-                    showAiChatOverlay = true
-                    tts?.speak("小i随堂小助手为您解答", TextToSpeech.QUEUE_FLUSH, null, null)
-                    sendQueryToTanqiAi(spoken)
-                }
+            spoken.contains("小Ai") || spoken.contains("小AI") || spoken.contains("探奇") || spoken.contains("对话") || spoken.contains("随堂") || spoken.contains("助手") || spoken.contains("小探奇") -> {
+                showAiChatOverlay = true
+                tts?.speak("探奇AI随堂小助手随时为您服务", TextToSpeech.QUEUE_FLUSH, null, null)
+                executeRobotHardwareAction(context, "head_center;wave_hand")
             }
             else -> {
-                android.util.Log.i("VoiceControlDebug", "Matched command: QUERY AI with text: $spoken")
                 if (showAiChatOverlay) {
                     sendQueryToTanqiAi(spoken)
                 } else {
-                    lastHeardCommand = "🎙️ 未识别指令: \"$spoken\" (请说上一页或下一页)"
+                    showAiChatOverlay = true
+                    sendQueryToTanqiAi(spoken)
                 }
             }
         }
     }
 
-    DisposableEffect(hasAudioPermission, isVoiceControlActive) {
-        android.util.Log.i("VoiceControlDebug", "DisposableEffect triggered. hasAudioPermission = $hasAudioPermission, isVoiceControlActive = $isVoiceControlActive")
-
-        if (!isVoiceControlActive) {
-            android.util.Log.i("VoiceControlDebug", "isVoiceControlActive is false. Skipping voice listening.")
-            return@DisposableEffect onDispose { }
-        }
-
-        val voicePageController = VoicePageController(context) { commandType ->
-            if (isVoiceControlActive) {
-                when (commandType) {
-                    "PREV" -> handleVoiceCommand("上一页")
-                    "NEXT" -> handleVoiceCommand("下一页")
-                    "CLOSE" -> handleVoiceCommand("返回")
-                    "WAKE" -> handleVoiceCommand("小i")
-                }
-            }
-        }
-        if (hasAudioPermission && isVoiceControlActive) {
-            voicePageController.startListening()
-        }
-
+    DisposableEffect(hasAudioPermission) {
         if (!hasAudioPermission) {
-            android.util.Log.w("VoiceControlDebug", "Record audio permission not granted. Skipping SpeechRecognizer setup.")
-            return@DisposableEffect onDispose {
-                voicePageController.stopListening()
-            }
+            return@DisposableEffect onDispose {}
         }
         var speechRecognizer: android.speech.SpeechRecognizer? = null
-        val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
-        var isListening = false
+        val recognizerIntent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
+            putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+        }
 
-        val startVoiceListening = object : Runnable {
-            override fun run() {
-                if (speechRecognizer != null && !isListening) {
-                    try {
-                        android.util.Log.i("VoiceControlDebug", "Starting voice recognition listening...")
-                        val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                            putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                            putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
-                            putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                        }
-                        speechRecognizer?.startListening(intent)
-                        isListening = true
-                    } catch (e: Exception) {
-                        android.util.Log.e("VoiceControlDebug", "Exception in startListening", e)
-                        mainHandler.postDelayed(this, 2000)
+        val listener = object : android.speech.RecognitionListener {
+            override fun onReadyForSpeech(params: android.os.Bundle?) {
+                isListening = true
+                recognizerError = null
+            }
+            override fun onBeginningOfSpeech() {
+                isListening = true
+            }
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {
+                isListening = false
+            }
+            override fun onError(error: Int) {
+                isListening = false
+                recognizerError = error
+                val errorMsg = when (error) {
+                    android.speech.SpeechRecognizer.ERROR_NETWORK -> "网络错误"
+                    android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "网络超时"
+                    android.speech.SpeechRecognizer.ERROR_AUDIO -> "音频错误"
+                    android.speech.SpeechRecognizer.ERROR_CLIENT -> "客户端错误"
+                    android.speech.SpeechRecognizer.ERROR_SERVER -> "服务端错误"
+                    android.speech.SpeechRecognizer.ERROR_NO_MATCH -> "未匹配到指令"
+                    android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "识别引擎正忙"
+                    android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "说话超时"
+                    else -> "错误代码: $error"
+                }
+                lastHeardCommand = "🎙️ 语音识别异常: $errorMsg"
+                
+                // Retry listening after a short delay for non-fatal errors
+                if (error != android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY) {
+                    coroutineScope.launch {
+                        kotlinx.coroutines.delay(1000)
+                        try {
+                            speechRecognizer?.startListening(recognizerIntent)
+                        } catch (e: Exception) {}
                     }
-                } else {
-                    android.util.Log.d("VoiceControlDebug", "Skipped startListening: speechRecognizer is null or already listening (isListening=$isListening)")
                 }
             }
+            override fun onResults(results: android.os.Bundle?) {
+                isListening = false
+                val matches = results?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)
+                if (!matches.isNullOrEmpty()) {
+                    handleVoiceCommand(matches[0])
+                }
+                // Continue listening
+                try {
+                    speechRecognizer?.startListening(recognizerIntent)
+                } catch (e: Exception) {}
+            }
+            override fun onPartialResults(partialResults: android.os.Bundle?) {
+                val matches = partialResults?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)
+                if (!matches.isNullOrEmpty()) {
+                    lastHeardCommand = "🎙️ 正在识别: \"${matches[0]}\"..."
+                }
+            }
+            override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
         }
 
         try {
-            val isAvailable = android.speech.SpeechRecognizer.isRecognitionAvailable(context)
-            android.util.Log.i("VoiceControlDebug", "SpeechRecognizer.isRecognitionAvailable = $isAvailable")
-            if (isAvailable) {
+            if (android.speech.SpeechRecognizer.isRecognitionAvailable(context)) {
                 speechRecognizer = android.speech.SpeechRecognizer.createSpeechRecognizer(context).apply {
-                    setRecognitionListener(object : android.speech.RecognitionListener {
-                        override fun onReadyForSpeech(params: android.os.Bundle?) {
-                            android.util.Log.i("VoiceControlDebug", "SpeechRecognizer onReadyForSpeech")
-                            isListening = true
-                        }
-                        override fun onBeginningOfSpeech() {
-                            android.util.Log.i("VoiceControlDebug", "SpeechRecognizer onBeginningOfSpeech")
-                        }
-                        override fun onRmsChanged(rmsdB: Float) {}
-                        override fun onBufferReceived(buffer: ByteArray?) {}
-                        override fun onEndOfSpeech() {
-                            android.util.Log.i("VoiceControlDebug", "SpeechRecognizer onEndOfSpeech")
-                            isListening = false
-                        }
-                        override fun onError(error: Int) {
-                            isListening = false
-                            val errorDesc = when (error) {
-                                android.speech.SpeechRecognizer.ERROR_AUDIO -> "ERROR_AUDIO"
-                                android.speech.SpeechRecognizer.ERROR_CLIENT -> "ERROR_CLIENT"
-                                android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "ERROR_INSUFFICIENT_PERMISSIONS"
-                                android.speech.SpeechRecognizer.ERROR_NETWORK -> "ERROR_NETWORK"
-                                android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "ERROR_NETWORK_TIMEOUT"
-                                android.speech.SpeechRecognizer.ERROR_NO_MATCH -> "ERROR_NO_MATCH"
-                                android.speech.SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "ERROR_RECOGNIZER_BUSY"
-                                android.speech.SpeechRecognizer.ERROR_SERVER -> "ERROR_SERVER"
-                                android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "ERROR_SPEECH_TIMEOUT"
-                                else -> "UNKNOWN_ERROR ($error)"
-                            }
-                            android.util.Log.e("VoiceControlDebug", "SpeechRecognizer onError: $errorDesc ($error)")
-                            if (error == android.speech.SpeechRecognizer.ERROR_NO_MATCH || error == android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
-                                tts?.speak("未检测到有效语音指令，请说上一页、下一页或呼叫探奇AI", TextToSpeech.QUEUE_FLUSH, null, null)
-                            }
-                            // Export logcat on error for debugging
-                            try {
-                                com.example.utils.LogManager(context).exportLogcatToUsb()
-                            } catch (ex: Exception) {
-                                android.util.Log.e("VoiceControlDebug", "Failed to export logs on voice error", ex)
-                            }
-                            // Restart listening after 1 second on error/timeout
-                            mainHandler.postDelayed(startVoiceListening, 1000)
-                        }
-                        override fun onResults(results: android.os.Bundle?) {
-                            isListening = false
-                            val matches = results?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)
-                            android.util.Log.i("VoiceControlDebug", "SpeechRecognizer onResults: matches=$matches")
-                            if (!matches.isNullOrEmpty()) {
-                                handleVoiceCommand(matches[0])
-                            }
-                            mainHandler.postDelayed(startVoiceListening, 500)
-                        }
-                        override fun onPartialResults(partialResults: android.os.Bundle?) {
-                            val matches = partialResults?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)
-                            if (!matches.isNullOrEmpty()) {
-                                val partialText = matches[0]
-                                android.util.Log.d("VoiceControlDebug", "SpeechRecognizer onPartialResults: \"$partialText\"")
-                                lastHeardCommand = "🎙️ 实时识别: \"$partialText\""
-                                // Instant match for quick navigation
-                                if (partialText.contains("上一页") || partialText.contains("下一页") || partialText.contains("探奇AI") || partialText.contains("小i") || partialText.contains("小I") || partialText.contains("小Ai") || partialText.contains("小AI")) {
-                                    handleVoiceCommand(partialText)
-                                }
-                            }
-                        }
-                        override fun onEvent(eventType: Int, params: android.os.Bundle?) {
-                            android.util.Log.d("VoiceControlDebug", "SpeechRecognizer onEvent: eventType=$eventType")
-                        }
-                    })
-                    mainHandler.post(startVoiceListening)
+                    setRecognitionListener(listener)
+                    startListening(recognizerIntent)
                 }
             } else {
-                android.util.Log.e("VoiceControlDebug", "SpeechRecognizer is NOT available on this device/tablet.")
+                lastHeardCommand = "🎙️ 语音识别在此设备上不可用"
             }
         } catch (e: Exception) {
-            android.util.Log.e("VoiceControlDebug", "Exception initializing SpeechRecognizer", e)
-        }
-
-        // Register robot voice broadcast receiver to listen for system/hardware voice commands (e.g. 小i, 上一页, 下一页)
-        val voiceReceiver = object : android.content.BroadcastReceiver() {
-            override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
-                val action = intent?.action
-                val text = intent?.getStringExtra("text")
-                    ?: intent?.getStringExtra("query")
-                    ?: intent?.getStringExtra("speech")
-                    ?: intent?.getStringExtra("command")
-                    ?: intent?.getStringExtra("result")
-                    ?: intent?.getStringExtra("word")
-                    ?: intent?.getStringArrayListExtra(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
-                android.util.Log.i("VoiceControlDebug", "Received robot voice broadcast: action=$action, text=$text")
-                if (!text.isNullOrEmpty()) {
-                    handleVoiceCommand(text)
-                }
-            }
-        }
-        val filter = android.content.IntentFilter().apply {
-            addAction("com.robot.action.SPEECH")
-            addAction("com.robot.action.SPEECH_RECOGNITION")
-            addAction("android.intent.action.VOICE_COMMAND")
-            addAction("com.example.VOICE_COMMAND")
-            addAction("com.rokid.intent.action.VOICE")
-            addAction("action.speech.RECOGNIZE")
-            addAction("com.ai.voice.COMMAND")
-            addAction("robot.intent.action.VOICE")
-            addAction("com.robot.speech.RESULT")
-        }
-        try {
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-                context.registerReceiver(voiceReceiver, filter, android.content.Context.RECEIVER_EXPORTED)
-            } else {
-                context.registerReceiver(voiceReceiver, filter)
-            }
-            android.util.Log.i("VoiceControlDebug", "Successfully registered robot voice broadcast receiver.")
-        } catch (e: Exception) {
-            android.util.Log.e("VoiceControlDebug", "Failed to register robot voice broadcast receiver", e)
+            e.printStackTrace()
+            lastHeardCommand = "🎙️ 语音识别初始化失败"
         }
 
         onDispose {
-            android.util.Log.i("VoiceControlDebug", "DisposableEffect onDispose: destroying SpeechRecognizer, VoicePageController and unregistering voice receiver.")
             try {
-                voicePageController.stopListening()
-            } catch (e: Exception) {}
-            try {
-                context.unregisterReceiver(voiceReceiver)
-            } catch (e: Exception) {}
-            try {
-                mainHandler.removeCallbacks(startVoiceListening)
                 speechRecognizer?.stopListening()
+                speechRecognizer?.cancel()
                 speechRecognizer?.destroy()
-            } catch (e: Exception) {
-                android.util.Log.e("VoiceControlDebug", "Exception during SpeechRecognizer cleanup", e)
-            }
+            } catch (e: Exception) {}
         }
     }
 
@@ -675,12 +558,10 @@ fun CourseSlidesPlayer(
 
                     // Voice Control Status & Simulation Bar
                     Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showVoiceSimulatorDialog = true },
+                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
-                        color = if (isVoiceControlActive) Color(0xFF1E2822) else Color(0xFF2B2640),
-                        border = BorderStroke(1.dp, if (isVoiceControlActive) Color(0xFF4CAF50) else Color(0xFF4A4458))
+                        color = Color(0xFF2B2640),
+                        border = BorderStroke(1.dp, Color(0xFF4A4458))
                     ) {
                         Row(
                             modifier = Modifier
@@ -693,17 +574,10 @@ fun CourseSlidesPlayer(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(10.dp)
-                                        .clip(CircleShape)
-                                        .background(if (isVoiceControlActive) Color(0xFF4CAF50) else Color.Gray)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
                                 Icon(
                                     imageVector = Icons.Default.Mic,
                                     contentDescription = "语音",
-                                    tint = if (isVoiceControlActive) Color(0xFF81C784) else Color.Gray,
+                                    tint = if (isListening) Color(0xFF81C784) else if (recognizerError != null) Color(0xFFE57373) else Color.Gray,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -729,28 +603,6 @@ fun CourseSlidesPlayer(
                                     color = Color(0xFF4A4458)
                                 ) {
                                     Text("🎤下一页", color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp))
-                                }
-                                Surface(
-                                    onClick = {
-                                        isVoiceControlActive = !isVoiceControlActive
-                                        if (isVoiceControlActive) {
-                                            tts?.speak("语音控制课件已启动，请说上一页或下一页", TextToSpeech.QUEUE_FLUSH, null, null)
-                                            executeRobotHardwareAction(context, "wave_hand;head_up")
-                                            lastHeardCommand = "🎙️ 语音控制已启动: 请说『上一页』或『下一页』"
-                                        } else {
-                                            tts?.speak("语音控制已关闭", TextToSpeech.QUEUE_FLUSH, null, null)
-                                            lastHeardCommand = "🎙️ 语音控制已关闭"
-                                        }
-                                    },
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = if (isVoiceControlActive) Color(0xFF2E7D32) else Color(0xFF4A4458)
-                                ) {
-                                    Text(
-                                        text = if (isVoiceControlActive) "🎤语音开启中" else "🎙️开启语音控制",
-                                        color = Color.White,
-                                        fontSize = 11.sp,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
-                                    )
                                 }
                                 Surface(
                                     onClick = { handleVoiceCommand("探奇AI") },
@@ -850,76 +702,33 @@ fun CourseSlidesPlayer(
             )
         }
 
-        // Top-Right Floating Actions: "🎤 语音控制课件" and "🤖 探奇 AI" Buttons
-        Row(
+        // Top-Right Floating "🤖 探奇 AI" Button
+        Surface(
+            onClick = { showAiChatOverlay = true },
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
+            shape = RoundedCornerShape(20.dp),
+            color = Color(0xFF6750A4),
+            border = BorderStroke(1.dp, Color(0xFFD0BCFF))
         ) {
-            // 🎤 语音控制课件 Button
-            Surface(
-                onClick = {
-                    isVoiceControlActive = !isVoiceControlActive
-                    if (isVoiceControlActive) {
-                        tts?.speak("语音控制课件已启动，请说上一页或下一页", TextToSpeech.QUEUE_FLUSH, null, null)
-                        executeRobotHardwareAction(context, "wave_hand;head_up")
-                        lastHeardCommand = "🎙️ 语音控制已启动: 请说『上一页』或『下一页』"
-                    } else {
-                        tts?.speak("语音控制已关闭", TextToSpeech.QUEUE_FLUSH, null, null)
-                        lastHeardCommand = "🎙️ 语音控制已关闭 (点击开启)"
-                    }
-                },
-                shape = RoundedCornerShape(20.dp),
-                color = if (isVoiceControlActive) Color(0xFF2E7D32) else Color(0xFF4A4458),
-                border = BorderStroke(1.5.dp, if (isVoiceControlActive) Color(0xFF81C784) else Color(0xFF938F99))
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Mic,
-                        contentDescription = "语音控制课件",
-                        tint = if (isVoiceControlActive) Color(0xFFA5D6A7) else Color.LightGray,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (isVoiceControlActive) "🎤 语音控制课件: 开启中" else "🎙️ 启动语音控制课件",
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            // 🤖 探奇 AI Button
-            Surface(
-                onClick = { showAiChatOverlay = true },
-                shape = RoundedCornerShape(20.dp),
-                color = Color(0xFF6750A4),
-                border = BorderStroke(1.dp, Color(0xFFD0BCFF))
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.SmartToy,
-                        contentDescription = "探奇AI",
-                        tint = Color(0xFFFFD8E4),
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "🤖 探奇 AI 对话",
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Default.SmartToy,
+                    contentDescription = "探奇AI",
+                    tint = Color(0xFFFFD8E4),
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "🤖 探奇 AI 对话",
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
 
@@ -1112,106 +921,6 @@ fun CourseSlidesPlayer(
                 }
             }
         }
-
-        // Voice Control Debug & Simulation Dialog
-        if (showVoiceSimulatorDialog) {
-            AlertDialog(
-                onDismissRequest = { showVoiceSimulatorDialog = false },
-                containerColor = Color(0xFF1D192B),
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Mic, contentDescription = null, tint = Color(0xFF81C784))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("🎙️ 语音控制与调试面板", color = Color.White, fontSize = 16.sp)
-                    }
-                },
-                text = {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            text = "如果当前设备或平板缺少内置Google语音识别服务导致系统麦克风未响应，您可以使用此面板进行一键模拟指令控制，或导出运行日志到USB：",
-                            color = Color(0xFFE8DEF8),
-                            fontSize = 13.sp
-                        )
-                        Text(
-                            text = lastHeardCommand,
-                            color = Color(0xFF81C784),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Divider(color = Color.White.copy(alpha = 0.1f))
-                        Text(text = "快速语音指令测试：", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Button(
-                                onClick = {
-                                    handleVoiceCommand("上一页")
-                                    showVoiceSimulatorDialog = false
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4A4458)),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("上一页", fontSize = 12.sp)
-                            }
-                            Button(
-                                onClick = {
-                                    handleVoiceCommand("下一页")
-                                    showVoiceSimulatorDialog = false
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4A4458)),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("下一页", fontSize = 12.sp)
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Button(
-                                onClick = {
-                                    handleVoiceCommand("探奇AI")
-                                    showVoiceSimulatorDialog = false
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6750A4)),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("呼叫探奇AI", fontSize = 12.sp)
-                            }
-                            Button(
-                                onClick = {
-                                    tts?.speak(currentPage.text, TextToSpeech.QUEUE_FLUSH, null, null)
-                                    showVoiceSimulatorDialog = false
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2B2640)),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("朗读当前页", fontSize = 12.sp)
-                            }
-                        }
-                        Button(
-                            onClick = {
-                                val files = com.example.utils.LogManager(context).exportLogcatToUsb()
-                                lastHeardCommand = "📁 已成功导出 ${files.size} 个日志文件到USB/内部存储"
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00695C)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("📥 立即导出Logcat日志到USB", fontSize = 12.sp)
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { showVoiceSimulatorDialog = false }) {
-                        Text("关闭", color = Color(0xFFD0BCFF))
-                    }
-                }
-            )
-        }
     }
 }
 
@@ -1292,29 +1001,42 @@ private suspend fun fetchTanqiAiResponse(
     }
 }
 
-// Helper to execute hardware robot head/hand actions via RobotHardwareManager
+// Helper to execute hardware robot head/hand actions via reflection or system service
 private fun executeRobotHardwareAction(context: android.content.Context, actionStr: String) {
     if (actionStr.isEmpty()) return
-    val actions = actionStr.split(";")
-    for (act in actions) {
-        val trimmed = act.trim()
-        when {
-            trimmed.contains("head_up") -> {
-                RobotHardwareManager.controlHead(context, 4, 0)
-            }
-            trimmed.contains("head_center") -> {
-                RobotHardwareManager.controlHead(context, 0, 0)
-            }
-            trimmed.contains("shake_head") -> {
-                RobotHardwareManager.controlHead(context, 1, 0)
-            }
-            trimmed.contains("wave_hand") || trimmed.contains("raise_hand") -> {
-                RobotHardwareManager.controlHand(context, 1, 0)
-            }
-            trimmed.contains("reset") -> {
-                RobotHardwareManager.resetAllHardware(context)
+    try {
+        val robotMgrClass = Class.forName("android.hardware.RobotManager")
+        val robotMgr = context.getSystemService("robot") ?: return
+        val actions = actionStr.split(";")
+        for (act in actions) {
+            val trimmed = act.trim()
+            when {
+                trimmed.contains("head_up") -> {
+                    robotMgrClass.getMethod("robot_head_control", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                        .invoke(robotMgr, 4, 0)
+                }
+                trimmed.contains("head_center") -> {
+                    robotMgrClass.getMethod("robot_head_control", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                        .invoke(robotMgr, 0, 0)
+                }
+                trimmed.contains("shake_head") -> {
+                    robotMgrClass.getMethod("robot_head_control", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                        .invoke(robotMgr, 1, 0)
+                }
+                trimmed.contains("wave_hand") || trimmed.contains("raise_hand") -> {
+                    robotMgrClass.getMethod("robot_hand_control", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                        .invoke(robotMgr, 1, 0)
+                }
+                trimmed.contains("reset") -> {
+                    robotMgrClass.getMethod("robot_hand_control", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                        .invoke(robotMgr, 0, 0)
+                    robotMgrClass.getMethod("robot_head_control", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                        .invoke(robotMgr, 0, 0)
+                }
             }
         }
+    } catch (e: Exception) {
+        // Fallback gracefully on non-hardware platforms
     }
 }
 
