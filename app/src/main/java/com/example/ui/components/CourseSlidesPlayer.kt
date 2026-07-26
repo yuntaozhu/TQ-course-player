@@ -130,6 +130,7 @@ fun CourseSlidesPlayer(
     }
     var userPromptInput by remember { mutableStateOf("") }
     var isAiLoading by remember { mutableStateOf(false) }
+    var showVoiceSimulatorDialog by remember { mutableStateOf(false) }
 
     // Execute Robot Hardware Action when page changes
     LaunchedEffect(currentPageIndex) {
@@ -216,19 +217,25 @@ fun CourseSlidesPlayer(
                     onClose()
                 }
             }
-            spoken.contains("小Ai") || spoken.contains("小AI") || spoken.contains("探奇") || spoken.contains("对话") || spoken.contains("随堂") || spoken.contains("助手") -> {
-                android.util.Log.i("VoiceControlDebug", "Matched command: AI ASSISTANT")
-                showAiChatOverlay = true
-                tts?.speak("探奇AI随堂小助手随时为您服务", TextToSpeech.QUEUE_FLUSH, null, null)
-                executeRobotHardwareAction(context, "head_center;wave_hand")
+            spoken.contains("小i") || spoken.contains("小I") || spoken.contains("小Ai") || spoken.contains("小AI") || spoken.contains("探奇") -> {
+                if (spoken.length <= 6 || spoken == "小i" || spoken == "小i小i" || spoken.contains("唤醒")) {
+                    android.util.Log.i("VoiceControlDebug", "Matched wake word: 小i (staying in CourseSlidesPlayer)")
+                    lastHeardCommand = "🎙️ 小i已唤醒: 请说『上一页』或『下一页』"
+                    tts?.speak("小i已唤醒，请说上一页或下一页", TextToSpeech.QUEUE_FLUSH, null, null)
+                    executeRobotHardwareAction(context, "head_center;wave_hand")
+                } else {
+                    android.util.Log.i("VoiceControlDebug", "Matched AI query with wake word")
+                    showAiChatOverlay = true
+                    tts?.speak("小i随堂小助手为您解答", TextToSpeech.QUEUE_FLUSH, null, null)
+                    sendQueryToTanqiAi(spoken)
+                }
             }
             else -> {
                 android.util.Log.i("VoiceControlDebug", "Matched command: QUERY AI with text: $spoken")
                 if (showAiChatOverlay) {
                     sendQueryToTanqiAi(spoken)
                 } else {
-                    showAiChatOverlay = true
-                    sendQueryToTanqiAi(spoken)
+                    lastHeardCommand = "🎙️ 未识别指令: \"$spoken\" (请说上一页或下一页)"
                 }
             }
         }
@@ -328,7 +335,7 @@ fun CourseSlidesPlayer(
                                 android.util.Log.d("VoiceControlDebug", "SpeechRecognizer onPartialResults: \"$partialText\"")
                                 lastHeardCommand = "🎙️ 实时识别: \"$partialText\""
                                 // Instant match for quick navigation
-                                if (partialText.contains("上一页") || partialText.contains("下一页") || partialText.contains("探奇AI") || partialText.contains("小Ai") || partialText.contains("小AI")) {
+                                if (partialText.contains("上一页") || partialText.contains("下一页") || partialText.contains("探奇AI") || partialText.contains("小i") || partialText.contains("小I") || partialText.contains("小Ai") || partialText.contains("小AI")) {
                                     handleVoiceCommand(partialText)
                                 }
                             }
@@ -346,8 +353,50 @@ fun CourseSlidesPlayer(
             android.util.Log.e("VoiceControlDebug", "Exception initializing SpeechRecognizer", e)
         }
 
+        // Register robot voice broadcast receiver to listen for system/hardware voice commands (e.g. 小i, 上一页, 下一页)
+        val voiceReceiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+                val action = intent?.action
+                val text = intent?.getStringExtra("text")
+                    ?: intent?.getStringExtra("query")
+                    ?: intent?.getStringExtra("speech")
+                    ?: intent?.getStringExtra("command")
+                    ?: intent?.getStringExtra("result")
+                    ?: intent?.getStringExtra("word")
+                    ?: intent?.getStringArrayListExtra(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                android.util.Log.i("VoiceControlDebug", "Received robot voice broadcast: action=$action, text=$text")
+                if (!text.isNullOrEmpty()) {
+                    handleVoiceCommand(text)
+                }
+            }
+        }
+        val filter = android.content.IntentFilter().apply {
+            addAction("com.robot.action.SPEECH")
+            addAction("com.robot.action.SPEECH_RECOGNITION")
+            addAction("android.intent.action.VOICE_COMMAND")
+            addAction("com.example.VOICE_COMMAND")
+            addAction("com.rokid.intent.action.VOICE")
+            addAction("action.speech.RECOGNIZE")
+            addAction("com.ai.voice.COMMAND")
+            addAction("robot.intent.action.VOICE")
+            addAction("com.robot.speech.RESULT")
+        }
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                context.registerReceiver(voiceReceiver, filter, android.content.Context.RECEIVER_EXPORTED)
+            } else {
+                context.registerReceiver(voiceReceiver, filter)
+            }
+            android.util.Log.i("VoiceControlDebug", "Successfully registered robot voice broadcast receiver.")
+        } catch (e: Exception) {
+            android.util.Log.e("VoiceControlDebug", "Failed to register robot voice broadcast receiver", e)
+        }
+
         onDispose {
-            android.util.Log.i("VoiceControlDebug", "DisposableEffect onDispose: destroying SpeechRecognizer and cleaning up.")
+            android.util.Log.i("VoiceControlDebug", "DisposableEffect onDispose: destroying SpeechRecognizer and unregistering voice receiver.")
+            try {
+                context.unregisterReceiver(voiceReceiver)
+            } catch (e: Exception) {}
             try {
                 mainHandler.removeCallbacks(startVoiceListening)
                 speechRecognizer?.stopListening()
@@ -596,7 +645,9 @@ fun CourseSlidesPlayer(
 
                     // Voice Control Status & Simulation Bar
                     Surface(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showVoiceSimulatorDialog = true },
                         shape = RoundedCornerShape(10.dp),
                         color = Color(0xFF2B2640),
                         border = BorderStroke(1.dp, Color(0xFF4A4458))
@@ -958,6 +1009,106 @@ fun CourseSlidesPlayer(
                     }
                 }
             }
+        }
+
+        // Voice Control Debug & Simulation Dialog
+        if (showVoiceSimulatorDialog) {
+            AlertDialog(
+                onDismissRequest = { showVoiceSimulatorDialog = false },
+                containerColor = Color(0xFF1D192B),
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Mic, contentDescription = null, tint = Color(0xFF81C784))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("🎙️ 语音控制与调试面板", color = Color.White, fontSize = 16.sp)
+                    }
+                },
+                text = {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "如果当前设备或平板缺少内置Google语音识别服务导致系统麦克风未响应，您可以使用此面板进行一键模拟指令控制，或导出运行日志到USB：",
+                            color = Color(0xFFE8DEF8),
+                            fontSize = 13.sp
+                        )
+                        Text(
+                            text = lastHeardCommand,
+                            color = Color(0xFF81C784),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Divider(color = Color.White.copy(alpha = 0.1f))
+                        Text(text = "快速语音指令测试：", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    handleVoiceCommand("上一页")
+                                    showVoiceSimulatorDialog = false
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4A4458)),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("上一页", fontSize = 12.sp)
+                            }
+                            Button(
+                                onClick = {
+                                    handleVoiceCommand("下一页")
+                                    showVoiceSimulatorDialog = false
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4A4458)),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("下一页", fontSize = 12.sp)
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    handleVoiceCommand("探奇AI")
+                                    showVoiceSimulatorDialog = false
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6750A4)),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("呼叫探奇AI", fontSize = 12.sp)
+                            }
+                            Button(
+                                onClick = {
+                                    tts?.speak(currentPage.text, TextToSpeech.QUEUE_FLUSH, null, null)
+                                    showVoiceSimulatorDialog = false
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2B2640)),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("朗读当前页", fontSize = 12.sp)
+                            }
+                        }
+                        Button(
+                            onClick = {
+                                val files = com.example.utils.LogManager(context).exportLogcatToUsb()
+                                lastHeardCommand = "📁 已成功导出 ${files.size} 个日志文件到USB/内部存储"
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00695C)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("📥 立即导出Logcat日志到USB", fontSize = 12.sp)
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showVoiceSimulatorDialog = false }) {
+                        Text("关闭", color = Color(0xFFD0BCFF))
+                    }
+                }
+            )
         }
     }
 }
