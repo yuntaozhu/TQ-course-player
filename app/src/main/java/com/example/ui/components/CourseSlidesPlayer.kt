@@ -134,6 +134,7 @@ fun CourseSlidesPlayer(
     var userPromptInput by remember { mutableStateOf("") }
     var isAiLoading by remember { mutableStateOf(false) }
     var showVoiceSimulatorDialog by remember { mutableStateOf(false) }
+    var isVoiceControlActive by remember { mutableStateOf(true) }
 
     // Execute Robot Hardware Action when page changes
     LaunchedEffect(currentPageIndex) {
@@ -244,11 +245,33 @@ fun CourseSlidesPlayer(
         }
     }
 
-    DisposableEffect(hasAudioPermission) {
-        android.util.Log.i("VoiceControlDebug", "DisposableEffect triggered. hasAudioPermission = $hasAudioPermission")
+    DisposableEffect(hasAudioPermission, isVoiceControlActive) {
+        android.util.Log.i("VoiceControlDebug", "DisposableEffect triggered. hasAudioPermission = $hasAudioPermission, isVoiceControlActive = $isVoiceControlActive")
+
+        if (!isVoiceControlActive) {
+            android.util.Log.i("VoiceControlDebug", "isVoiceControlActive is false. Skipping voice listening.")
+            return@DisposableEffect onDispose { }
+        }
+
+        val voicePageController = VoicePageController(context) { commandType ->
+            if (isVoiceControlActive) {
+                when (commandType) {
+                    "PREV" -> handleVoiceCommand("上一页")
+                    "NEXT" -> handleVoiceCommand("下一页")
+                    "CLOSE" -> handleVoiceCommand("返回")
+                    "WAKE" -> handleVoiceCommand("小i")
+                }
+            }
+        }
+        if (hasAudioPermission && isVoiceControlActive) {
+            voicePageController.startListening()
+        }
+
         if (!hasAudioPermission) {
             android.util.Log.w("VoiceControlDebug", "Record audio permission not granted. Skipping SpeechRecognizer setup.")
-            return@DisposableEffect onDispose {}
+            return@DisposableEffect onDispose {
+                voicePageController.stopListening()
+            }
         }
         var speechRecognizer: android.speech.SpeechRecognizer? = null
         val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -396,7 +419,10 @@ fun CourseSlidesPlayer(
         }
 
         onDispose {
-            android.util.Log.i("VoiceControlDebug", "DisposableEffect onDispose: destroying SpeechRecognizer and unregistering voice receiver.")
+            android.util.Log.i("VoiceControlDebug", "DisposableEffect onDispose: destroying SpeechRecognizer, VoicePageController and unregistering voice receiver.")
+            try {
+                voicePageController.stopListening()
+            } catch (e: Exception) {}
             try {
                 context.unregisterReceiver(voiceReceiver)
             } catch (e: Exception) {}
@@ -652,8 +678,8 @@ fun CourseSlidesPlayer(
                             .fillMaxWidth()
                             .clickable { showVoiceSimulatorDialog = true },
                         shape = RoundedCornerShape(10.dp),
-                        color = Color(0xFF2B2640),
-                        border = BorderStroke(1.dp, Color(0xFF4A4458))
+                        color = if (isVoiceControlActive) Color(0xFF1E2822) else Color(0xFF2B2640),
+                        border = BorderStroke(1.dp, if (isVoiceControlActive) Color(0xFF4CAF50) else Color(0xFF4A4458))
                     ) {
                         Row(
                             modifier = Modifier
@@ -666,10 +692,17 @@ fun CourseSlidesPlayer(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.weight(1f)
                             ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(CircleShape)
+                                        .background(if (isVoiceControlActive) Color(0xFF4CAF50) else Color.Gray)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Icon(
                                     imageVector = Icons.Default.Mic,
                                     contentDescription = "语音",
-                                    tint = Color(0xFF81C784),
+                                    tint = if (isVoiceControlActive) Color(0xFF81C784) else Color.Gray,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -695,6 +728,28 @@ fun CourseSlidesPlayer(
                                     color = Color(0xFF4A4458)
                                 ) {
                                     Text("🎤下一页", color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp))
+                                }
+                                Surface(
+                                    onClick = {
+                                        isVoiceControlActive = !isVoiceControlActive
+                                        if (isVoiceControlActive) {
+                                            tts?.speak("语音控制课件已启动，请说上一页或下一页", TextToSpeech.QUEUE_FLUSH, null, null)
+                                            executeRobotHardwareAction(context, "wave_hand;head_up")
+                                            lastHeardCommand = "🎙️ 语音控制已启动: 请说『上一页』或『下一页』"
+                                        } else {
+                                            tts?.speak("语音控制已关闭", TextToSpeech.QUEUE_FLUSH, null, null)
+                                            lastHeardCommand = "🎙️ 语音控制已关闭"
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = if (isVoiceControlActive) Color(0xFF2E7D32) else Color(0xFF4A4458)
+                                ) {
+                                    Text(
+                                        text = if (isVoiceControlActive) "🎤语音开启中" else "🎙️开启语音控制",
+                                        color = Color.White,
+                                        fontSize = 11.sp,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                                    )
                                 }
                                 Surface(
                                     onClick = { handleVoiceCommand("探奇AI") },
@@ -794,33 +849,76 @@ fun CourseSlidesPlayer(
             )
         }
 
-        // Top-Right Floating "🤖 探奇 AI" Button
-        Surface(
-            onClick = { showAiChatOverlay = true },
+        // Top-Right Floating Actions: "🎤 语音控制课件" and "🤖 探奇 AI" Buttons
+        Row(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(16.dp),
-            shape = RoundedCornerShape(20.dp),
-            color = Color(0xFF6750A4),
-            border = BorderStroke(1.dp, Color(0xFFD0BCFF))
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
+            // 🎤 语音控制课件 Button
+            Surface(
+                onClick = {
+                    isVoiceControlActive = !isVoiceControlActive
+                    if (isVoiceControlActive) {
+                        tts?.speak("语音控制课件已启动，请说上一页或下一页", TextToSpeech.QUEUE_FLUSH, null, null)
+                        executeRobotHardwareAction(context, "wave_hand;head_up")
+                        lastHeardCommand = "🎙️ 语音控制已启动: 请说『上一页』或『下一页』"
+                    } else {
+                        tts?.speak("语音控制已关闭", TextToSpeech.QUEUE_FLUSH, null, null)
+                        lastHeardCommand = "🎙️ 语音控制已关闭 (点击开启)"
+                    }
+                },
+                shape = RoundedCornerShape(20.dp),
+                color = if (isVoiceControlActive) Color(0xFF2E7D32) else Color(0xFF4A4458),
+                border = BorderStroke(1.5.dp, if (isVoiceControlActive) Color(0xFF81C784) else Color(0xFF938F99))
             ) {
-                Icon(
-                    imageVector = Icons.Default.SmartToy,
-                    contentDescription = "探奇AI",
-                    tint = Color(0xFFFFD8E4),
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "🤖 探奇 AI 对话",
-                    color = Color.White,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Mic,
+                        contentDescription = "语音控制课件",
+                        tint = if (isVoiceControlActive) Color(0xFFA5D6A7) else Color.LightGray,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (isVoiceControlActive) "🎤 语音控制课件: 开启中" else "🎙️ 启动语音控制课件",
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            // 🤖 探奇 AI Button
+            Surface(
+                onClick = { showAiChatOverlay = true },
+                shape = RoundedCornerShape(20.dp),
+                color = Color(0xFF6750A4),
+                border = BorderStroke(1.dp, Color(0xFFD0BCFF))
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.SmartToy,
+                        contentDescription = "探奇AI",
+                        tint = Color(0xFFFFD8E4),
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "🤖 探奇 AI 对话",
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
 
