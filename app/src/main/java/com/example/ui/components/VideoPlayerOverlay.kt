@@ -9,8 +9,6 @@ import android.net.Uri
 import android.os.Build
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.widget.MediaController
-import android.widget.VideoView
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -34,8 +32,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
 import com.example.data.Course
 import kotlinx.coroutines.delay
+import java.io.File
 
 @Composable
 fun VideoPlayerOverlay(
@@ -51,12 +55,33 @@ fun VideoPlayerOverlay(
     var totalDuration by remember { mutableLongStateOf(if (course.totalDuration > 0) course.totalDuration else 1L) }
     var showControls by remember { mutableStateOf(true) }
     var videoSpeed by remember { mutableFloatStateOf(1.0f) }
-    var volumeLevel by remember { mutableFloatStateOf(0.8f) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
 
-    // Keep screen awake & request Audio Focus
-    DisposableEffect(Unit) {
+    val exoPlayer = remember {
+        ExoPlayer.Builder(context).build().apply {
+            val path = course.contentUrlOrPath
+            val uri = if (path.startsWith("content://") || path.startsWith("http://") || path.startsWith("https://")) {
+                Uri.parse(path)
+            } else if (path.startsWith("file://")) {
+                Uri.parse(path)
+            } else {
+                val file = File(path)
+                if (file.exists()) Uri.fromFile(file) else Uri.parse(path)
+            }
+            
+            val mediaItem = MediaItem.fromUri(uri)
+            setMediaItem(mediaItem)
+            prepare()
+            if (course.lastPosition > 0) {
+                seekTo(course.lastPosition)
+            }
+            playWhenReady = true
+        }
+    }
+
+    DisposableEffect(exoPlayer) {
         activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -73,9 +98,34 @@ fun VideoPlayerOverlay(
             audioManager.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
         }
 
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY) {
+                    totalDuration = exoPlayer.duration.coerceAtLeast(1L)
+                } else if (playbackState == Player.STATE_ENDED) {
+                    isPlaying = false
+                    currentPosition = totalDuration
+                    onSaveProgress(totalDuration, totalDuration)
+                    showControls = true
+                }
+            }
+
+            override fun onIsPlayingChanged(isPlayingState: Boolean) {
+                isPlaying = isPlayingState
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                errorMessage = "播放错误: ${error.message ?: "无法加载视频文件"}"
+                android.util.Log.e("VideoPlayerOverlay", "ExoPlayer error", error)
+            }
+        }
+        exoPlayer.addListener(listener)
+
         onDispose {
             activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            onSaveProgress(currentPosition, totalDuration)
+            exoPlayer.removeListener(listener)
+            onSaveProgress(exoPlayer.currentPosition, exoPlayer.duration.coerceAtLeast(1L))
+            exoPlayer.release()
         }
     }
 
@@ -87,19 +137,12 @@ fun VideoPlayerOverlay(
         }
     }
 
-    // Video instance holder
-    var videoViewInstance by remember { mutableStateOf<VideoView?>(null) }
-
     // Progress polling loop
     LaunchedEffect(isPlaying) {
         while (isPlaying) {
-            videoViewInstance?.let { vView ->
-                if (vView.isPlaying) {
-                    currentPosition = vView.currentPosition.toLong()
-                    val dur = vView.duration.toLong()
-                    if (dur > 0) totalDuration = dur
-                }
-            }
+            currentPosition = exoPlayer.currentPosition
+            val dur = exoPlayer.duration
+            if (dur > 0) totalDuration = dur
             delay(500)
         }
     }
@@ -115,41 +158,59 @@ fun VideoPlayerOverlay(
                 showControls = !showControls
             }
     ) {
-        // Native VideoView Container
+        // ExoPlayer AndroidView Container
         AndroidView(
             factory = { ctx ->
-                VideoView(ctx).apply {
+                PlayerView(ctx).apply {
+                    player = exoPlayer
+                    useController = false
                     layoutParams = ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT
                     )
-                    setVideoURI(Uri.parse(course.contentUrlOrPath))
-                    setOnPreparedListener { mp ->
-                        mp.isLooping = false
-                        totalDuration = mp.duration.toLong()
-                        if (course.lastPosition > 0 && course.lastPosition < totalDuration) {
-                            seekTo(course.lastPosition.toInt())
-                        }
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                            try {
-                                mp.playbackParams = mp.playbackParams.setSpeed(videoSpeed)
-                            } catch (e: Exception) {
-                                e.printStackTrace()
-                            }
-                        }
-                        start()
-                        isPlaying = true
-                    }
-                    setOnCompletionListener {
-                        isPlaying = false
-                        currentPosition = totalDuration
-                        onSaveProgress(totalDuration, totalDuration)
-                        showControls = true
-                    }
-                }.also { videoViewInstance = it }
+                }
             },
             modifier = Modifier.fillMaxSize()
         )
+
+        // Error message banner if any
+        if (errorMessage != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.8f))
+                    .padding(32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Error,
+                        contentDescription = null,
+                        tint = Color(0xFFEF5350),
+                        modifier = Modifier.size(64.dp)
+                    )
+                    Text(
+                        text = errorMessage ?: "未知错误",
+                        color = Color.White,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Button(
+                        onClick = {
+                            errorMessage = null
+                            exoPlayer.prepare()
+                            exoPlayer.play()
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6750A4))
+                    ) {
+                        Text("重试播放")
+                    }
+                }
+            }
+        }
 
         // Kid-Friendly Player Controls Overlay
         AnimatedVisibility(
@@ -174,8 +235,8 @@ fun VideoPlayerOverlay(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(
                             onClick = {
-                                videoViewInstance?.pause()
-                                onSaveProgress(currentPosition, totalDuration)
+                                exoPlayer.pause()
+                                onSaveProgress(exoPlayer.currentPosition, exoPlayer.duration.coerceAtLeast(1L))
                                 onClose()
                             },
                             modifier = Modifier
@@ -198,7 +259,7 @@ fun VideoPlayerOverlay(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "${course.category} · 探奇视频",
+                                text = "${course.category} · ExoPlayer 播放器",
                                 color = Color.White.copy(alpha = 0.7f),
                                 fontSize = 13.sp
                             )
@@ -228,11 +289,9 @@ fun VideoPlayerOverlay(
                     // Rewind 10s
                     IconButton(
                         onClick = {
-                            videoViewInstance?.let { vView ->
-                                val newPos = (vView.currentPosition - 10000).coerceAtLeast(0)
-                                vView.seekTo(newPos)
-                                currentPosition = newPos.toLong()
-                            }
+                            val newPos = (exoPlayer.currentPosition - 10000).coerceAtLeast(0)
+                            exoPlayer.seekTo(newPos)
+                            currentPosition = newPos
                         },
                         modifier = Modifier
                             .size(56.dp)
@@ -250,14 +309,12 @@ fun VideoPlayerOverlay(
                     // Main Play/Pause Button
                     IconButton(
                         onClick = {
-                            videoViewInstance?.let { vView ->
-                                if (vView.isPlaying) {
-                                    vView.pause()
-                                    isPlaying = false
-                                } else {
-                                    vView.start()
-                                    isPlaying = true
-                                }
+                            if (exoPlayer.isPlaying) {
+                                exoPlayer.pause()
+                                isPlaying = false
+                            } else {
+                                exoPlayer.play()
+                                isPlaying = true
                             }
                         },
                         modifier = Modifier
@@ -276,11 +333,10 @@ fun VideoPlayerOverlay(
                     // Forward 10s
                     IconButton(
                         onClick = {
-                            videoViewInstance?.let { vView ->
-                                val newPos = (vView.currentPosition + 10000).coerceAtMost(vView.duration)
-                                vView.seekTo(newPos)
-                                currentPosition = newPos.toLong()
-                            }
+                            val dur = exoPlayer.duration.coerceAtLeast(1L)
+                            val newPos = (exoPlayer.currentPosition + 10000).coerceAtMost(dur)
+                            exoPlayer.seekTo(newPos)
+                            currentPosition = newPos
                         },
                         modifier = Modifier
                             .size(56.dp)
@@ -316,23 +372,12 @@ fun VideoPlayerOverlay(
 
                         // Playback Speed Selector Chips
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(0.8f, 1.0f, 1.25f, 1.5f).forEach { speed ->
+                            listOf(0.8f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { speed ->
                                 FilterChip(
                                     selected = videoSpeed == speed,
                                     onClick = {
                                         videoSpeed = speed
-                                        try {
-                                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                                                videoViewInstance?.let { vView ->
-                                                    val field = vView.javaClass.getDeclaredField("mMediaPlayer")
-                                                    field.isAccessible = true
-                                                    val mp = field.get(vView) as? android.media.MediaPlayer
-                                                    mp?.playbackParams = mp?.playbackParams?.setSpeed(speed) ?: return@FilterChip
-                                                }
-                                            }
-                                        } catch (e: Throwable) {
-                                            e.printStackTrace()
-                                        }
+                                        exoPlayer.setPlaybackSpeed(speed)
                                     },
                                     label = {
                                         Text("${speed}x", fontSize = 12.sp, color = if (videoSpeed == speed) Color.Black else Color.White)
@@ -358,7 +403,7 @@ fun VideoPlayerOverlay(
                         value = currentPosition.toFloat(),
                         onValueChange = { newPos ->
                             currentPosition = newPos.toLong()
-                            videoViewInstance?.seekTo(newPos.toInt())
+                            exoPlayer.seekTo(newPos.toLong())
                         },
                         valueRange = 0f..totalDuration.coerceAtLeast(1L).toFloat(),
                         colors = SliderDefaults.colors(

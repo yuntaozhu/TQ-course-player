@@ -97,6 +97,10 @@ dependencies {
   implementation(libs.okhttp)
   implementation(libs.retrofit)
   implementation(libs.converter.moshi)
+  implementation(libs.media3.exoplayer)
+  implementation(libs.media3.ui)
+  implementation(libs.media3.common)
+
   ksp(libs.androidx.room.compiler)
   ksp(libs.moshi.kotlin.codegen)
   testImplementation(libs.junit)

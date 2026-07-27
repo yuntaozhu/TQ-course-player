@@ -38,6 +38,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.Course
+import com.example.service.RobotHardwareManager
+import com.example.service.VoicePageController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -76,6 +78,7 @@ fun CourseSlidesPlayer(
         activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose {
             activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            RobotHardwareManager.resetAllHardware(context)
         }
     }
 
@@ -1190,42 +1193,29 @@ private suspend fun fetchTanqiAiResponse(
     }
 }
 
-// Helper to execute hardware robot head/hand actions via reflection or system service
+// Helper to execute hardware robot head/hand actions via RobotHardwareManager
 private fun executeRobotHardwareAction(context: android.content.Context, actionStr: String) {
     if (actionStr.isEmpty()) return
-    try {
-        val robotMgrClass = Class.forName("android.hardware.RobotManager")
-        val robotMgr = context.getSystemService("robot") ?: return
-        val actions = actionStr.split(";")
-        for (act in actions) {
-            val trimmed = act.trim()
-            when {
-                trimmed.contains("head_up") -> {
-                    robotMgrClass.getMethod("robot_head_control", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
-                        .invoke(robotMgr, 4, 0)
-                }
-                trimmed.contains("head_center") -> {
-                    robotMgrClass.getMethod("robot_head_control", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
-                        .invoke(robotMgr, 0, 0)
-                }
-                trimmed.contains("shake_head") -> {
-                    robotMgrClass.getMethod("robot_head_control", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
-                        .invoke(robotMgr, 1, 0)
-                }
-                trimmed.contains("wave_hand") || trimmed.contains("raise_hand") -> {
-                    robotMgrClass.getMethod("robot_hand_control", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
-                        .invoke(robotMgr, 1, 0)
-                }
-                trimmed.contains("reset") -> {
-                    robotMgrClass.getMethod("robot_hand_control", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
-                        .invoke(robotMgr, 0, 0)
-                    robotMgrClass.getMethod("robot_head_control", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
-                        .invoke(robotMgr, 0, 0)
-                }
+    val actions = actionStr.split(";")
+    for (act in actions) {
+        val trimmed = act.trim()
+        when {
+            trimmed.contains("head_up") -> {
+                RobotHardwareManager.controlHead(context, 4, 0)
+            }
+            trimmed.contains("head_center") -> {
+                RobotHardwareManager.controlHead(context, 0, 0)
+            }
+            trimmed.contains("shake_head") -> {
+                RobotHardwareManager.controlHead(context, 1, 0)
+            }
+            trimmed.contains("wave_hand") || trimmed.contains("raise_hand") -> {
+                RobotHardwareManager.controlHand(context, 1, 0)
+            }
+            trimmed.contains("reset") -> {
+                RobotHardwareManager.resetAllHardware(context)
             }
         }
-    } catch (e: Exception) {
-        // Fallback gracefully on non-hardware platforms
     }
 }
 
