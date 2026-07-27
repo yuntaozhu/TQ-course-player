@@ -74,7 +74,15 @@ object RobotHardwareManager {
                         handControlMethod = mgr.javaClass.methods.find { it.name == "robot_hand_control" || it.name.contains("hand", ignoreCase = true) }
                     }
                     if (handControlMethod != null) {
-                        handControlMethod?.invoke(mgr, type, param)
+                        try {
+                            handControlMethod?.invoke(mgr, type, param)
+                        } catch (e: Exception) {
+                            try {
+                                handControlMethod?.invoke(mgr, type)
+                            } catch (e2: Exception) {
+                                handControlMethod?.invoke(mgr, param)
+                            }
+                        }
                         invoked = true
                     }
                 }
@@ -108,7 +116,15 @@ object RobotHardwareManager {
                         headControlMethod = mgr.javaClass.methods.find { it.name == "robot_head_control" || it.name.contains("head", ignoreCase = true) }
                     }
                     if (headControlMethod != null) {
-                        headControlMethod?.invoke(mgr, type, param)
+                        try {
+                            headControlMethod?.invoke(mgr, type, param)
+                        } catch (e: Exception) {
+                            try {
+                                headControlMethod?.invoke(mgr, type)
+                            } catch (e2: Exception) {
+                                headControlMethod?.invoke(mgr, param)
+                            }
+                        }
                         invoked = true
                     }
                 }
