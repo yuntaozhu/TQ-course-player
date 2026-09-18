@@ -19,6 +19,13 @@ dependencyResolutionManagement {
   repositories {
     google()
     mavenCentral()
+    maven {
+      url = uri("http://118.31.6.84:8081/repository/maven-public/")
+      isAllowInsecureProtocol = true
+    }
+    flatDir {
+      dirs("app/libs")
+    }
   }
 }
 

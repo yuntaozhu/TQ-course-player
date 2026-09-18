@@ -5,23 +5,26 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import com.example.data.Course
 import com.example.ui.CourseViewModel
+import com.example.ui.navigation.BentoNavigation
+import com.example.ui.playback.CoursePlayerRegistry
+import com.example.utils.LogManager
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun BentoHomeScreen(viewModel: CourseViewModel) {
+    val context = LocalContext.current
+    val logManager = remember(context) { LogManager(context) }
+    val coroutineScope = rememberCoroutineScope()
     val allCourses by viewModel.allCourses.collectAsState()
     val playHistory by viewModel.playHistory.collectAsState()
     val isUsbConnected by viewModel.isUDiskConnected.collectAsState()
@@ -31,6 +34,8 @@ fun BentoHomeScreen(viewModel: CourseViewModel) {
     val currentNavTab by viewModel.currentNavTab.collectAsState()
 
     var showManualDialog by remember { mutableStateOf(false) }
+
+    var showPrinterConfig by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(isUsbConnected) {
@@ -48,11 +53,41 @@ fun BentoHomeScreen(viewModel: CourseViewModel) {
             Scaffold(
                 topBar = {
                     BentoHeaderBar(
+                        viewModel = viewModel,
                         isUsbConnected = isUsbConnected,
                         onRescanUsb = { viewModel.rescanStorage() },
                         searchQuery = searchQuery,
-                        onSearchQueryChange = { viewModel.setSearchQuery(it) },
-                        onOpenManual = { showManualDialog = true }
+                        onSearchQueryChange = { query -> viewModel.setSearchQuery(query) },
+                        onOpenManual = { showManualDialog = true },
+                        onOpenDrawingStudio = { 
+                            val intent = android.content.Intent(context, TanqiDrawingStudioActivity::class.java)
+                            context.startActivity(intent)
+                        },
+                        onExportLogs = {
+                            coroutineScope.launch {
+                                Toast.makeText(context, "正在获取日志与系统诊断中...", Toast.LENGTH_SHORT).show()
+                                val logs = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    logManager.exportLogcatToUsb()
+                                }
+                                if (logs.isNotEmpty()) {
+                                    Toast.makeText(context, "日志导出成功！共保存 ${logs.size} 处路径", Toast.LENGTH_LONG).show()
+                                } else {
+                                    Toast.makeText(context, "日志导出失败，请检查写入权限或重试", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
+                        onExit = {
+                            Toast.makeText(context, "正在完全释放资源并退出...", Toast.LENGTH_SHORT).show()
+                            // Reset robot head to center before closing
+                            com.example.robot.RobotHardWareHelper.controlHead(0, 0)
+                            
+                            val activity = context as? android.app.Activity
+                            coroutineScope.launch {
+                                kotlinx.coroutines.delay(200) // 200ms safe delay for serial command to reach motor registers
+                                activity?.finishAffinity()
+                                System.exit(0)
+                            }
+                        }
                     )
                 },
                 bottomBar = {
@@ -69,87 +104,15 @@ fun BentoHomeScreen(viewModel: CourseViewModel) {
                         .fillMaxSize()
                         .padding(innerPadding)
                 ) {
-                    when (currentNavTab) {
-                        0 -> { // Bento Course Grid Home
-                            Column(modifier = Modifier.fillMaxSize()) {
-                                CategoryFilterRow(
-                                    selectedCategory = selectedCategory,
-                                    onCategorySelected = { viewModel.selectCategory(it) }
-                                )
-
-                                if (allCourses.isEmpty()) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .padding(32.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = "没有找到匹配的探奇课件",
-                                            fontSize = 16.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF49454F)
-                                        )
-                                    }
-                                } else {
-                                    // Bento Grid Layout
-                                    val featuredCourse = allCourses.firstOrNull { it.colorVariant == "featured" } ?: allCourses.first()
-                                    val remainingCourses = allCourses.filter { it.id != featuredCourse.id }
-                                    val h5Course = remainingCourses.firstOrNull { !it.isVideo } ?: remainingCourses.firstOrNull()
-                                    val secondaryList = remainingCourses.filter { it.id != h5Course?.id }
-
-                                    LazyVerticalGrid(
-                                        columns = GridCells.Fixed(2),
-                                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                                        modifier = Modifier.fillMaxSize()
-                                    ) {
-                                        // Row 1: Featured Big Card (Spans full width)
-                                        item(span = { GridItemSpan(2) }) {
-                                            FeaturedCourseCard(
-                                                course = featuredCourse,
-                                                onPlay = { viewModel.startPlaying(it) }
-                                            )
-                                        }
-
-                                        // Row 2 Left: Interactive H5 Card (Height aligned)
-                                        h5Course?.let { h5 ->
-                                            item(span = { GridItemSpan(1) }) {
-                                                H5InteractiveCourseCard(
-                                                    course = h5,
-                                                    onPlay = { viewModel.startPlaying(it) },
-                                                    modifier = Modifier.height(180.dp)
-                                                )
-                                            }
-                                        }
-
-                                        // Secondary Cards
-                                        items(secondaryList) { course ->
-                                            SecondaryCourseCard(
-                                                course = course,
-                                                onPlay = { viewModel.startPlaying(it) }
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        1 -> { // Play History Screen
-                            HistoryScreen(
-                                playHistory = playHistory,
-                                onPlayCourse = { viewModel.startPlaying(it) }
-                            )
-                        }
-
-                        2 -> { // Settings Screen
-                            SettingsScreen(
-                                isUsbConnected = isUsbConnected,
-                                onRescanUsb = { viewModel.rescanStorage() }
-                            )
-                        }
-                    }
+                    BentoNavigation.Content(
+                        tab = currentNavTab,
+                        viewModel = viewModel,
+                        allCourses = allCourses,
+                        playHistory = playHistory,
+                        isUsbConnected = isUsbConnected,
+                        selectedCategory = selectedCategory,
+                        onOpenPrinterConfig = { showPrinterConfig = true }
+                    )
                 }
             }
         }
@@ -167,27 +130,19 @@ fun BentoHomeScreen(viewModel: CourseViewModel) {
                         .fillMaxSize()
                         .background(Color(0xFF0F0D17))
                 ) {
-                    if (course.contentUrlOrPath == "airplane_course_json" || course.contentUrlOrPath.endsWith("course.json") || java.io.File(course.contentUrlOrPath).exists()) {
-                        CourseSlidesPlayer(
-                            course = course,
-                            onClose = { viewModel.closePlayer() }
-                        )
-                    } else if (course.isVideo) {
-                        VideoPlayerOverlay(
-                            course = course,
-                            onClose = { viewModel.closePlayer() },
-                            onSaveProgress = { pos, dur ->
-                                viewModel.saveProgress(pos, dur)
-                            }
-                        )
-                    } else {
-                        H5PlayerOverlay(
-                            course = course,
-                            onClose = { viewModel.closePlayer() }
-                        )
-                    }
+                    CoursePlayerRegistry.RenderPlayer(
+                        course = course,
+                        viewModel = viewModel,
+                        onClose = { viewModel.closePlayer() }
+                    )
                 }
             }
+        }
+
+
+
+        if (showPrinterConfig) {
+            PrinterConnectDialog(onDismiss = { showPrinterConfig = false })
         }
     }
 }

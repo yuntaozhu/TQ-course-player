@@ -1,0 +1,15 @@
+- [x] Implement Scroll Endpoints in Network Layer (`AiDrawingApiService.kt`)
+    - [x] Add `POST /scrolls/new` endpoint
+    - [x] Add `GET /scrolls/current` endpoint
+    - [x] Add `POST /scrolls/{scroll_id}/print` endpoint
+    - [x] Add `scroll_id` and `seq` to existing models
+- [x] Refactor "开新轴" (New Scroll) Logic
+    - [x] Check unprinted panels and show double confirmation
+    - [x] Do NOT clear chat flow or reset dialogue on new scroll
+- [x] Implement Session Restore on Start (`scrolls/current`)
+- [x] Strict Drawing Polling Filters
+    - [x] Ensure `scroll_id` matches current scroll
+    - [x] Handle `generating` placeholders at the scroll end
+- [x] Implement Out-of-box Voice Printing
+    - [x] Auto-print if reply action has `type == "print"` & `status == "queued"`
+- [x] Verify build and deploy

@@ -16,4 +16,17 @@ data class Course(
     val contentUrlOrPath: String,
     val lastPlayedTimestamp: Long = 0L,
     val colorVariant: String = "blue" // "featured", "h5", "blue", "purple", "green"
-)
+) {
+    val type: CourseType
+        get() = when {
+            contentUrlOrPath == "airplane_course_json" || 
+            contentUrlOrPath.endsWith("course.json") || 
+            java.io.File(contentUrlOrPath).exists() && !isVideo -> CourseType.SLIDES
+            isVideo -> CourseType.VIDEO
+            else -> CourseType.H5
+        }
+}
+
+enum class CourseType {
+    SLIDES, VIDEO, H5
+}

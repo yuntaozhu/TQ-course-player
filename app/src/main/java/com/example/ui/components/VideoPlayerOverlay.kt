@@ -38,12 +38,14 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import com.example.data.Course
+import com.example.ui.CourseViewModel
 import kotlinx.coroutines.delay
 import java.io.File
 
 @Composable
 fun VideoPlayerOverlay(
     course: Course,
+    viewModel: CourseViewModel,
     onClose: () -> Unit,
     onSaveProgress: (position: Long, duration: Long) -> Unit
 ) {
@@ -224,61 +226,16 @@ fun VideoPlayerOverlay(
                     .background(Color.Black.copy(alpha = 0.55f))
                     .padding(20.dp)
             ) {
-                // Top Header Bar
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .align(Alignment.TopCenter),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
-                            onClick = {
-                                exoPlayer.pause()
-                                onSaveProgress(exoPlayer.currentPosition, exoPlayer.duration.coerceAtLeast(1L))
-                                onClose()
-                            },
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.2f))
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "返回",
-                                tint = Color.White
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column {
-                            Text(
-                                text = course.title,
-                                color = Color.White,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "${course.category} · ExoPlayer 播放器",
-                                color = Color.White.copy(alpha = 0.7f),
-                                fontSize = 13.sp
-                            )
-                        }
-                    }
-
-                    Surface(
-                        color = Color(0xFFD0BCFF),
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Text(
-                            text = if (isPlaying) "播放中" else "已暂停",
-                            color = Color(0xFF21005D),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                        )
-                    }
-                }
+                // Unified Global Header Bar
+                GlobalPlaybackHeader(
+                    viewModel = viewModel, // Assuming viewModel is passed
+                    onClose = {
+                        exoPlayer.pause()
+                        onSaveProgress(exoPlayer.currentPosition, exoPlayer.duration.coerceAtLeast(1L))
+                        onClose()
+                    },
+                    onOpenAiAssistant = { /* AI Assistant logic for video if needed */ }
+                )
 
                 // Center Main Controls (Rewind, Play/Pause, Forward)
                 Row(

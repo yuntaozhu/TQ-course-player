@@ -1,231 +1,350 @@
 package com.example.service
 
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioTrack
+import android.media.MediaPlayer
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
-import java.io.OutputStream
+import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
+import java.security.SecureRandom
+import java.security.cert.X509Certificate
 import java.util.concurrent.Executors
+import javax.net.ssl.*
 
+/**
+ * RobotHardwareManager for D7 Robot (Android 5.1.1, RK3288).
+ * Handles hardware control via reflection and cloud-based Chinese TTS.
+ */
 object RobotHardwareManager {
-    private const val TAG = "RobotHardwareManager"
+    private const val TAG = "RobotHardware"
     private val executor = Executors.newSingleThreadExecutor()
-    private var robotManager: Any? = null
-    private var handControlMethod: java.lang.reflect.Method? = null
-    private var headControlMethod: java.lang.reflect.Method? = null
-    private var motorControlMethod: java.lang.reflect.Method? = null
-    private var motorSpeedMethod: java.lang.reflect.Method? = null
+    private val audioExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var currentPlayer: MediaPlayer? = null
+    private var activeTtsTask: java.util.concurrent.Future<*>? = null
+    
+    private var robotManagerInstance: Any? = null
+    private var robotManagerClass: Class<*>? = null
 
-    init {
-        initRobotManagerReflection()
+    /**
+     * Hand control: 0: Reset, 1: Left up, 4: Right up, 8: Left reset, 9: Right reset, 7: Stop
+     */
+    fun controlHand(context: Context, type: Int, param: Int = 0) {
+        Log.i(TAG, "controlHand: type=$type, param=$param")
+        safeInvoke(context, "robot_hand_control", type, param)
     }
 
-    private fun initRobotManagerReflection() {
-        try {
-            val smClass = Class.forName("android.hardware.RobotManager")
-            // Or try getting from context system service
-            Log.i(TAG, "Successfully found android.hardware.RobotManager class via reflection")
-        } catch (e: Exception) {
-            Log.w(TAG, "android.hardware.RobotManager not directly loadable, will use HTTP fallback or reflection per call", e)
+    /**
+     * Head control: 0: Center, 1: Left, 2: Right, 4: Up, 5: Down
+     */
+    fun controlHead(context: Context, type: Int, param: Int = 0) {
+        if (type == 2 && param == 1) {
+            Log.e(TAG, "BLOCKED: Forbidden head calibration command")
+            return
+        }
+        Log.i(TAG, "controlHead: type=$type, param=$param")
+        safeInvoke(context, "robot_head_control", type, param)
+    }
+
+    /**
+     * Motor control: 0: Stop, 1: Forward, 2: Backward, 3: Left, 4: Right
+     */
+    fun controlMotor(context: Context, dir: Int, param: Int = 0) {
+        Log.i(TAG, "controlMotor: dir=$dir, param=$param")
+        safeInvoke(context, "robot_motor_control", dir, param)
+    }
+
+    fun setMotorSpeed(context: Context, speed: Int) {
+        Log.i(TAG, "setMotorSpeed: speed=$speed")
+        safeInvoke(context, "robot_motor_set_speed", speed)
+    }
+
+    fun resetAllHardware(context: Context) {
+        Log.i(TAG, "Executing safety hardware reset...")
+        controlHand(context, 0)
+        controlHead(context, 0)
+        controlMotor(context, 0)
+    }
+
+    fun stopSpeaking() {
+        Log.i(TAG, "stopSpeaking requested")
+        activeTtsTask?.cancel(true)
+        audioExecutor.execute {
+            try {
+                currentPlayer?.let { player ->
+                    try {
+                        if (player.isPlaying) {
+                            player.stop()
+                        }
+                    } catch (_: Exception) {}
+                    try {
+                        player.release()
+                    } catch (_: Exception) {}
+                }
+                currentPlayer = null
+            } catch (e: Exception) {
+                Log.e(TAG, "Error stopping speech playback", e)
+            }
+        }
+    }
+
+    private fun safeInvoke(context: Context, methodName: String, primary: Int, secondary: Int = 0) {
+        executor.execute {
+            var invoked = false
+            try {
+                val mgr = getManager(context)
+                val clazz = robotManagerClass
+                if (mgr != null && clazz != null) {
+                    val method = clazz.methods.firstOrNull { it.name == methodName }
+                    method?.let { m ->
+                        m.isAccessible = true
+                        when (m.parameterTypes.size) {
+                            1 -> { m.invoke(mgr, primary); invoked = true }
+                            2 -> { m.invoke(mgr, primary, secondary); invoked = true }
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Reflection failed for $methodName: ${e.message}")
+            }
+
+            if (!invoked) {
+                val action = if (secondary != 0) "${methodName}_${primary}_${secondary}" else "${methodName}_${primary}"
+                sendHttpAction(action)
+            }
         }
     }
 
     private fun getManager(context: Context): Any? {
-        if (robotManager == null) {
-            try {
-                // Try context getSystemService("robot") or similar
-                robotManager = context.getSystemService("robot")
-                if (robotManager == null) {
-                    val clazz = Class.forName("android.hardware.RobotManager")
-                    // If it has getInstance or constructor
-                    val getInst = clazz.methods.find { it.name == "getInstance" || it.name == "getDefault" }
-                    if (getInst != null) {
-                        robotManager = getInst.invoke(null)
-                    } else {
-                        try {
-                            robotManager = clazz.newInstance()
-                        } catch (_: Exception) {}
+        if (robotManagerInstance == null) {
+            val classes = listOf("android.hardware.RobotManager", "android.app.RobotManager", "com.robot.RobotManager")
+            val keys = listOf("robot", "robot_manager")
+            for (className in classes) {
+                try {
+                    val clazz = Class.forName(className)
+                    robotManagerClass = clazz
+                    for (key in keys) {
+                        robotManagerInstance = context.getSystemService(key)
+                        if (robotManagerInstance != null) break
                     }
-                }
-            } catch (e: Exception) {
-                Log.d(TAG, "Could not instantiate RobotManager via reflection: ${e.message}")
+                    if (robotManagerInstance == null) {
+                        val getInst = clazz.methods.find { it.name == "getInstance" || it.name == "getDefault" }
+                        robotManagerInstance = getInst?.invoke(null) ?: clazz.newInstance()
+                    }
+                    if (robotManagerInstance != null) {
+                        Log.i(TAG, "RobotManager linked via $className")
+                        break
+                    }
+                } catch (_: Exception) {}
             }
         }
-        return robotManager
+        return robotManagerInstance
     }
 
-    /**
-     * Hand control:
-     * 1: left arm up, 2: left arm down, 4: right arm up, 8: left arm reset, 9: right arm reset, 0: both arms reset, 7: both arms stop
-     */
-    fun controlHand(context: Context, type: Int, param: Int) {
-        Log.i(TAG, "controlHand: type=$type, param=$param")
-        // Safety constraint check: cautious with down (2 or 5)
-        if (type == 2 || type == 5) {
-            Log.w(TAG, "Safety warning: lowering arm invoked. Use with care.")
-        }
-        executor.execute {
-            var invoked = false
-            try {
-                val mgr = getManager(context)
-                if (mgr != null) {
-                    if (handControlMethod == null) {
-                        handControlMethod = mgr.javaClass.methods.find { it.name == "robot_hand_control" || it.name.contains("hand", ignoreCase = true) }
-                    }
-                    if (handControlMethod != null) {
-                        try {
-                            handControlMethod?.invoke(mgr, type, param)
-                        } catch (e: Exception) {
-                            try {
-                                handControlMethod?.invoke(mgr, type)
-                            } catch (e2: Exception) {
-                                handControlMethod?.invoke(mgr, param)
-                            }
-                        }
-                        invoked = true
-                    }
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Error invoking robot_hand_control via reflection", e)
-            }
-
-            if (!invoked) {
-                sendHttpAction("hand_${type}_${param}")
-            }
-        }
-    }
-
-    /**
-     * Head control:
-     * 0: center, 1: left, 2: right, 4: head up, 5: head down
-     * Strict prohibition on calibration command (2, 1) in regular broadcast/courseware.
-     */
-    fun controlHead(context: Context, type: Int, param: Int) {
-        if (type == 2 && param == 1) {
-            Log.e(TAG, "BLOCKED: Forbidden head calibration command robot_head_control(2, 1) invoked!")
-            return
-        }
-        Log.i(TAG, "controlHead: type=$type, param=$param")
-        executor.execute {
-            var invoked = false
-            try {
-                val mgr = getManager(context)
-                if (mgr != null) {
-                    if (headControlMethod == null) {
-                        headControlMethod = mgr.javaClass.methods.find { it.name == "robot_head_control" || it.name.contains("head", ignoreCase = true) }
-                    }
-                    if (headControlMethod != null) {
-                        try {
-                            headControlMethod?.invoke(mgr, type, param)
-                        } catch (e: Exception) {
-                            try {
-                                headControlMethod?.invoke(mgr, type)
-                            } catch (e2: Exception) {
-                                headControlMethod?.invoke(mgr, param)
-                            }
-                        }
-                        invoked = true
-                    }
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Error invoking robot_head_control via reflection", e)
-            }
-
-            if (!invoked) {
-                sendHttpAction("head_${type}_${param}")
-            }
-        }
-    }
-
-    /**
-     * Motor speed set
-     */
-    fun setMotorSpeed(context: Context, speed: Int) {
-        Log.i(TAG, "setMotorSpeed: speed=$speed")
-        executor.execute {
-            try {
-                val mgr = getManager(context)
-                if (mgr != null) {
-                    if (motorSpeedMethod == null) {
-                        motorSpeedMethod = mgr.javaClass.methods.find { it.name == "robot_motor_set_speed" }
-                    }
-                    motorSpeedMethod?.invoke(mgr, speed)
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Error setting motor speed", e)
-            }
-        }
-    }
-
-    /**
-     * Motor control:
-     * 0: stop, 1: forward, 2: backward, 3: left, 4: right
-     */
-    fun controlMotor(context: Context, dir: Int, param: Int) {
-        Log.i(TAG, "controlMotor: dir=$dir, param=$param")
-        executor.execute {
-            var invoked = false
-            try {
-                val mgr = getManager(context)
-                if (mgr != null) {
-                    if (motorControlMethod == null) {
-                        motorControlMethod = mgr.javaClass.methods.find { it.name == "robot_motor_control" }
-                    }
-                    if (motorControlMethod != null) {
-                        motorControlMethod?.invoke(mgr, dir, param)
-                        invoked = true
-                    }
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Error invoking robot_motor_control", e)
-            }
-
-            if (!invoked) {
-                sendHttpAction("motor_${dir}_${param}")
-            }
-        }
-    }
-
-    /**
-     * Safety motion reset on exit or pause:
-     * Dual arms reset robot_hand_control(0, 0), head center robot_head_control(0, 0), motor emergency stop robot_motor_control(0, 0)
-     */
-    fun resetAllHardware(context: Context) {
-        Log.i(TAG, "Executing safety hardware reset (hands center/reset, head center, motor stop)...")
-        controlHand(context, 0, 0)
-        controlHead(context, 0, 0)
-        controlMotor(context, 0, 0)
-    }
-
-    private fun sendHttpAction(actionName: String) {
+    private fun sendHttpAction(action: String) {
         try {
-            val url = URL("http://127.0.0.1:8080/action?name=$actionName")
+            val url = URL("http://127.0.0.1:8080/action?name=$action")
             val conn = url.openConnection() as HttpURLConnection
             conn.requestMethod = "GET"
-            conn.connectTimeout = 800
-            conn.readTimeout = 800
-            val responseCode = conn.responseCode
-            Log.d(TAG, "HTTP fallback action $actionName response: $responseCode")
+            conn.connectTimeout = 500
+            conn.responseCode
             conn.disconnect()
-        } catch (e: Exception) {
-            Log.d(TAG, "HTTP fallback action $actionName skipped or failed: ${e.message}")
+        } catch (_: Exception) {}
+    }
+
+    /**
+     * Legacy TTS Fallback
+     */
+    fun speakText(context: Context, text: String) {
+        if (text.isBlank()) return
+        Log.i(TAG, "Requesting Legacy TTS: $text")
+        executor.execute {
+            var success = false
+            try {
+                val encoded = URLEncoder.encode(text, "UTF-8")
+                val url = URL("http://127.0.0.1:8080/tts?text=$encoded")
+                val conn = url.openConnection() as HttpURLConnection
+                conn.connectTimeout = 1000
+                if (conn.responseCode == 200) success = true
+                conn.disconnect()
+            } catch (_: Exception) {}
+
+            if (!success) {
+                try {
+                    val intent = android.content.Intent("com.robot.tts.SPEAK").apply { putExtra("text", text) }
+                    context.sendBroadcast(intent)
+                } catch (_: Exception) {}
+            }
         }
     }
 
-    fun speakTts(text: String) {
-        executor.execute {
+    /**
+     * FINAL FIX: POST JSON Cloud TTS with SSL bypass and local cache playback.
+     * Prevents URL length limits and MediaPlayer -1003 errors on Android 5.1.1.
+     */
+    fun speakViaCloudApi(
+        context: Context, 
+        text: String, 
+        voice: String = "default",
+        speed: Float = 1.0f,
+        onStart: () -> Unit = {}, 
+        onFinished: () -> Unit = {}
+    ) {
+        if (text.isBlank()) return
+        val cleanText = text.replace("\n", " ").trim()
+        Log.i(TAG, "Requesting Cloud TTS (POST): $cleanText")
+
+        // 1. Cancel previous pending or running network task to prevent queue accumulation
+        activeTtsTask?.cancel(true)
+
+        // 2. Stop current playing audio immediately to provide zero-latency cutoff feedback
+        stopSpeaking()
+
+        activeTtsTask = executor.submit {
             try {
-                val url = URL("http://127.0.0.1:8080/tts?text=${java.net.URLEncoder.encode(text, "UTF-8")}")
-                val conn = url.openConnection() as HttpURLConnection
-                conn.requestMethod = "GET"
-                conn.connectTimeout = 800
-                conn.readTimeout = 800
-                conn.responseCode
+                mainHandler.post { onStart() }
+                
+                val url = URL("https://tanqibot.up.railway.app/api/v1/tts")
+                val conn = url.openConnection() as HttpsURLConnection
+                
+                // CRITICAL: Bypass SSL verification for Android 5.1.1
+                conn.sslSocketFactory = getUnsafeSslSocketFactory()
+                conn.hostnameVerifier = HostnameVerifier { _, _ -> true }
+                
+                conn.requestMethod = "POST"
+                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                conn.setRequestProperty("Accept", "audio/mpeg, audio/wav, */*")
+                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 5.1.1)")
+                conn.doOutput = true
+                conn.doInput = true
+                conn.connectTimeout = 6000
+                conn.readTimeout = 12000
+
+                val jsonBody = JSONObject().apply {
+                    put("text", cleanText)
+                    put("voice", voice)
+                    put("speed", speed)
+                }
+
+                conn.outputStream.use { it.write(jsonBody.toString().toByteArray(Charsets.UTF_8)) }
+
+                if (conn.responseCode == HttpsURLConnection.HTTP_OK) {
+                    val tempFile = File(context.cacheDir, "tts_cache.mp3")
+                    if (tempFile.exists()) tempFile.delete()
+
+                    conn.inputStream.use { input ->
+                        FileOutputStream(tempFile).use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                    
+                    Log.i(TAG, "Cloud TTS Downloaded: ${tempFile.length()} bytes.")
+
+                    mainHandler.post {
+                        playLocalMp3File(tempFile, onFinished)
+                    }
+                } else {
+                    val errorText = conn.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
+                    Log.e(TAG, "Cloud API Error ${conn.responseCode}: $errorText")
+                    mainHandler.post { onFinished() }
+                    speakText(context, text) // Final fallback
+                }
                 conn.disconnect()
             } catch (e: Exception) {
-                Log.d(TAG, "HTTP TTS fallback failed: ${e.message}")
+                Log.e(TAG, "Cloud API POST failed", e)
+                mainHandler.post { onFinished() }
+                speakText(context, text)
             }
         }
+    }
+
+    private fun playLocalMp3File(audioFile: File, onFinished: () -> Unit) {
+        audioExecutor.execute {
+            try {
+                // Release previous player if any to prevent leaks and FinalizerWatchdogDaemon timeout
+                // We do this on audioExecutor to avoid blocking the main thread if the driver is hung
+                currentPlayer?.let {
+                    try {
+                        if (it.isPlaying) it.stop()
+                        it.release()
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Error releasing old player", e)
+                    }
+                }
+
+                val mediaPlayer = MediaPlayer()
+                currentPlayer = mediaPlayer
+
+                // Use AudioAttributes for speech to mitigate AUDIO_OUTPUT_FLAG_FAST denied
+                mediaPlayer.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+
+                mediaPlayer.setDataSource(audioFile.absolutePath)
+
+                mediaPlayer.setOnPreparedListener { mp ->
+                    mp.start()
+                }
+
+                mediaPlayer.setOnCompletionListener { mp ->
+                    Log.i(TAG, "TTS local playback completed.")
+                    audioExecutor.execute {
+                        try {
+                            mp.release()
+                        } catch (_: Exception) {}
+                        if (currentPlayer == mp) currentPlayer = null
+                        mainHandler.post { onFinished() }
+                    }
+                }
+
+                mediaPlayer.setOnErrorListener { mp, what, extra ->
+                    Log.e(TAG, "MediaPlayer error: $what, $extra")
+                    audioExecutor.execute {
+                        try {
+                            mp.release()
+                        } catch (_: Exception) {}
+                        if (currentPlayer == mp) currentPlayer = null
+                        mainHandler.post { onFinished() }
+                    }
+                    true // error handled
+                }
+
+                mediaPlayer.prepareAsync()
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to play local MP3 file", e)
+                val mp = currentPlayer
+                audioExecutor.execute {
+                    try {
+                        mp?.release()
+                    } catch (_: Exception) {}
+                    if (currentPlayer == mp) currentPlayer = null
+                    mainHandler.post { onFinished() }
+                }
+            }
+        }
+    }
+
+    private fun getUnsafeSslSocketFactory(): SSLSocketFactory {
+        val trustAllCerts = arrayOf<TrustManager>(object : X509TrustManager {
+            override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {}
+            override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {}
+            override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
+        })
+        val sslContext = SSLContext.getInstance("TLS")
+        sslContext.init(null, trustAllCerts, SecureRandom())
+        return sslContext.socketFactory
     }
 }

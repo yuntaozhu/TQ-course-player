@@ -1,0 +1,4 @@
+- [x] Integrate Global Mode Selection in `BentoHeaderBar.kt` (Home Screen).
+- [x] Implement `GlobalPlaybackHeader.kt` for all player overlays.
+- [x] Update `CourseSlidesPlayer.kt`, `VideoPlayerOverlay.kt`, and `H5PlayerOverlay.kt` to use the global header.
+- [x] Verify UI visibility on D7 robot.

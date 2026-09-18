@@ -8,9 +8,13 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.AppDatabase
 import com.example.data.Course
 import com.example.data.CourseRepository
+import com.example.ui.playback.*
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -25,6 +29,33 @@ class CourseViewModel(application: Application) : AndroidViewModel(application) 
     val searchQuery = MutableStateFlow("")
     val activePlayingCourse = MutableStateFlow<Course?>(null)
     val currentNavTab = MutableStateFlow(0) // 0: Home, 1: History, 2: Settings
+
+    val currentMode = MutableStateFlow(PlaybackMode.VOICE)
+    val autoReadOnFlip = MutableStateFlow(false)
+    val showModeSelectionDialog = MutableStateFlow(false)
+
+    // Strategy Pattern: Mode Handler
+    val modeHandler: StateFlow<PlaybackModeState> = currentMode
+        .combine(MutableStateFlow(Unit)) { mode, _ ->
+            when (mode) {
+                PlaybackMode.AUTO -> AutoPlaybackState()
+                PlaybackMode.VOICE -> VoicePlaybackState()
+                PlaybackMode.MANUAL_REMOTE -> ManualPlaybackState()
+            }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, VoicePlaybackState())
+    
+    private val _classroomCommand = MutableSharedFlow<ClassroomCommand>(extraBufferCapacity = 1)
+    val classroomCommand: SharedFlow<ClassroomCommand> = _classroomCommand.asSharedFlow()
+
+    fun setPlaybackMode(mode: PlaybackMode) {
+        currentMode.value = mode
+    }
+
+    fun handleRemoteCommand(command: ClassroomCommand) {
+        viewModelScope.launch {
+            _classroomCommand.emit(command)
+        }
+    }
 
     val allCourses: StateFlow<List<Course>> = repository.allCourses
         .combine(selectedCategory) { courses, cat ->

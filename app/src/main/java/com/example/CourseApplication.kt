@@ -17,6 +17,7 @@ class CourseApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.example.robot.RobotHardWareHelper.init(this)
         setupGlobalExceptionHandler()
         copyPlaneCourseAssets()
         Thread {

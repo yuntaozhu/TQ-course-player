@@ -30,11 +30,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.data.Course
+import com.example.ui.CourseViewModel
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun H5PlayerOverlay(
     course: Course,
+    viewModel: CourseViewModel,
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
@@ -57,90 +59,12 @@ fun H5PlayerOverlay(
             .background(Color(0xFF1D192B))
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Header Bar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xFF21005D))
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = onClose,
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.2f))
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "返回",
-                            tint = Color.White
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    Column {
-                        Text(
-                            text = course.title,
-                            color = Color.White,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "探奇 H5 离线互动课件",
-                            color = Color(0xFFD0BCFF),
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    IconButton(
-                        onClick = { webViewInstance?.reload() },
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.15f))
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "重新加载",
-                            tint = Color.White
-                        )
-                    }
-
-                    Surface(
-                        color = Color(0xFFFFD8E4),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Code,
-                                contentDescription = null,
-                                tint = Color(0xFF31111D),
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "互动模式",
-                                color = Color(0xFF31111D),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-            }
+            // Unified Global Header Bar
+            GlobalPlaybackHeader(
+                viewModel = viewModel,
+                onClose = onClose,
+                onOpenAiAssistant = { /* AI logic for H5 */ }
+            )
 
             // WebView Area
             Box(modifier = Modifier.weight(1f)) {
@@ -240,7 +164,7 @@ private fun getSampleInteractiveH5(title: String, category: String): String {
                     height: 100vh;
                     overflow: hidden;
                     user-select: none;
-                }
+                }画出来
                 .container {
                     text-align: center;
                     background: #21005D;

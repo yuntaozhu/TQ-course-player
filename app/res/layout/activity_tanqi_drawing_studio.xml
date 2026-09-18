@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#13121F"
+    android:orientation="vertical">
+
+    <!-- Top Bar Status Area -->
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="54dp"
+        android:background="#0D0C15"
+        android:paddingHorizontal="16dp">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="📜"
+                android:textSize="22sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="探奇 AI 魔法画室 · 故事长卷"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Printer Status Badge -->
+        <TextView
+            android:id="@+id/tv_printer_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerInParent="true"
+            android:background="@drawable/bg_chat_bubble_left"
+            android:backgroundTint="#161E1A"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp"
+            android:text="🖨️ 已连接打印机: Ready"
+            android:textColor="#81C784"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <!-- Close Button -->
+        <ImageButton
+            android:id="@+id/btn_close_studio"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:src="@android:drawable/ic_menu_close_clear_cancel" />
+    </RelativeLayout>
+
+    <!-- Main Workspace Split 55% / 45% -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:weightSum="100">
+
+        <!-- Left Frame: Paper Scroll Viewport (55%) -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="55"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <!-- Title & Reset Board Buttons -->
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp">
+
+                <!-- Gilded Capsule Protagonist Badge -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:background="@drawable/bg_chat_bubble_left"
+                    android:backgroundTint="#FFD700"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="6dp">
+
+                    <TextView
+                        android:id="@+id/tv_protagonist_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🏮 画中主角: 准备中..."
+                        android:textColor="#8B0000"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <Button
+                    android:id="@+id/btn_reset_drawing"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:background="#3E2723"
+                    android:text="🔄 开新轴"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp" />
+            </RelativeLayout>
+
+            <!-- Classical Paper Scroll Stack -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:elevation="12dp">
+
+                <!-- Top Wooden Handle -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="14dp"
+                    android:background="#3E2723" />
+
+                <!-- Scroll Body container with red borders and Xuan Paper background -->
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:background="#F5F0E1">
+
+                    <!-- Left Red Border -->
+                    <View
+                        android:id="@+id/left_vermillion_edge"
+                        android:layout_width="12dp"
+                        android:layout_height="match_parent"
+                        android:layout_alignParentStart="true"
+                        android:background="#8B0000" />
+
+                    <!-- Right Red Border -->
+                    <View
+                        android:id="@+id/right_vermillion_edge"
+                        android:layout_width="12dp"
+                        android:layout_height="match_parent"
+                        android:layout_alignParentEnd="true"
+                        android:background="#8B0000" />
+
+                    <!-- Scroll RecyclerView -->
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rv_paper_scroll"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:layout_toEndOf="@id/left_vermillion_edge"
+                        android:layout_toStartOf="@id/right_vermillion_edge"
+                        android:background="#FDF5E6"
+                        android:scrollbars="vertical" />
+                </RelativeLayout>
+
+                <!-- Bottom Wooden Handle -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="14dp"
+                    android:background="#3E2723" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="8dp" />
+
+            <!-- Print Drawing Button -->
+            <Button
+                android:id="@+id/btn_print_drawing"
+                android:layout_width="260dp"
+                android:layout_height="46dp"
+                android:background="#4D42B3"
+                android:text="🖨️ 连打整幅画卷"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Right Frame: Active elements list, Chat flow, Input (45%) -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="45"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <!-- Horizontal Badge container of active scene elements -->
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/layout_scene_badges"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingVertical="4dp">
+                    <!-- Badges like [🐶 小狗] will be added programmatically -->
+                </LinearLayout>
+            </HorizontalScrollView>
+
+            <!-- Chat messages stream -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_chat_stream"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:layout_marginTop="6dp"
+                android:scrollbars="vertical" />
+
+            <!-- Status Indicator Text -->
+            <TextView
+                android:id="@+id/tv_status_indicator"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginVertical="4dp"
+                android:textColor="#D0BCFF"
+                android:textSize="11sp"
+                android:visibility="gone" />
+
+            <!-- Control Bar (Voice & Text Input) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <!-- Round Red Voice Button -->
+                <ImageButton
+                    android:id="@+id/btn_voice_record"
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:background="@drawable/bg_chat_bubble_left"
+                    android:backgroundTint="#4D42B3"
+                    android:scaleType="center"
+                    android:src="@android:drawable/ic_btn_speak_now" />
+
+                <View
+                    android:layout_width="8dp"
+                    android:layout_height="1dp" />
+
+                <!-- Text Input Edit Text -->
+                <EditText
+                    android:id="@+id/et_text_input"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_chat_bubble_left"
+                    android:backgroundTint="#2D2A4A"
+                    android:hint="输入想画的内容..."
+                    android:textColorHint="#8E8B9E"
+                    android:imeOptions="actionSend"
+                    android:inputType="text"
+                    android:paddingHorizontal="14dp"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
+
+                <View
+                    android:layout_width="8dp"
+                    android:layout_height="1dp" />
+
+                <!-- Send Text Button -->
+                <ImageButton
+                    android:id="@+id/btn_send_text"
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:background="@drawable/bg_chat_bubble_left"
+                    android:backgroundTint="#2D2A4A"
+                    android:src="@android:drawable/ic_menu_send" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

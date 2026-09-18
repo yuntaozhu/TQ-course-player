@@ -51,6 +51,11 @@ android {
     compose = true
     buildConfig = true
   }
+  
+  androidResources {
+    noCompress += listOf("fst", "mdl", "conf")
+  }
+  
   testOptions { unitTests { isIncludeAndroidResources = true } }
 }
 
@@ -80,6 +85,7 @@ dependencies {
   implementation(libs.material)
   implementation(libs.androidx.constraintlayout)
   implementation(libs.glide)
+  implementation(libs.coil.compose)
   implementation(libs.androidx.lifecycle.runtime.ktx)
   implementation(libs.androidx.lifecycle.viewmodel.ktx)
   implementation(libs.androidx.room.ktx)
@@ -89,11 +95,18 @@ dependencies {
   implementation(libs.logging.interceptor)
   implementation(libs.moshi.kotlin)
   implementation(libs.okhttp)
+  implementation(libs.okhttp.sse)
   implementation(libs.retrofit)
   implementation(libs.converter.moshi)
   implementation(libs.media3.exoplayer)
   implementation(libs.media3.ui)
   implementation(libs.media3.common)
+  implementation(libs.vosk.android)
+  implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar", "*.jar"))))
+  implementation("com.jcraft:jzlib:1.1.3")
+  implementation("com.gainscha:serial-port:2.1.3")
+  implementation("com.gainscha:jzint:0.4.1")
+  implementation("com.gainscha:fimage:1.0.0")
 
   ksp(libs.androidx.room.compiler)
   ksp(libs.moshi.kotlin.codegen)

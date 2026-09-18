@@ -1,0 +1,7 @@
+- [x] Update `SpeechUtils.kt` to block Google GSA and prioritize local services
+- [x] Refactor `VoicePageController.kt` to remove `AudioRecord` and avoid MIC conflict
+- [x] Update `CourseSlidesPlayer.kt`
+    - [x] Implement command deduplication in `handleVoiceCommand`
+    - [x] Refine `SpeechRecognizer` setup to strictly avoid Google
+    - [x] Fix `onError` logic to prevent concurrent retry/fallback MIC competition
+- [x] Verify build and logic

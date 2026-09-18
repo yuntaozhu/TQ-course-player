@@ -12,6 +12,11 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SdStorage
 import androidx.compose.material.icons.filled.Tv
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SdStorage
+import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,15 +26,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.service.ThermalPrinterManager
 
 @Composable
 fun SettingsScreen(
     isUsbConnected: Boolean,
-    onRescanUsb: () -> Unit
+    onRescanUsb: () -> Unit,
+    onOpenPrinterConfig: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var keepScreenOn by remember { mutableStateOf(true) }
     var autoPlayNext by remember { mutableStateOf(false) }
+
+    val printerState by ThermalPrinterManager.connectionState.collectAsState()
+    val connectedDeviceName by ThermalPrinterManager.connectedDeviceName.collectAsState()
 
     Column(
         modifier = Modifier
@@ -109,6 +119,62 @@ fun SettingsScreen(
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("重新扫描 U-Disk 课件", fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        // Thermal Printer Settings Card
+        Surface(
+            color = Color.White,
+            shape = RoundedCornerShape(24.dp),
+            shadowElevation = 1.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.Print,
+                        contentDescription = null,
+                        tint = Color(0xFF6750A4),
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = "热敏打印机配置 (佳博/Gainscha SDK)",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF1D192B)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "打印机连接状态",
+                            fontSize = 12.sp,
+                            color = Color(0xFF49454F)
+                        )
+                        Text(
+                            text = if (printerState == "已连接") "已连接: ${connectedDeviceName ?: ""}" else printerState,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (printerState == "已连接") Color(0xFF2E7D32) else Color(0xFFB3261E)
+                        )
+                    }
+
+                    Button(
+                        onClick = onOpenPrinterConfig,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6750A4)),
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Text(if (printerState == "已连接") "切换/管理" else "扫描连接")
+                    }
                 }
             }
         }

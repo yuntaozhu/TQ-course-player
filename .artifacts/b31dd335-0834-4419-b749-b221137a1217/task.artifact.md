@@ -1,0 +1,3 @@
+- `[/]` Modify `BentoHeaderBar.kt` to add "日志记录" button and `onExportLogs` callback
+- `[ ]` Modify `BentoHomeScreen.kt` to handle `onExportLogs` using `LogManager`
+- `[ ]` Compile and verify build (`./gradlew :app:compileDebugKotlin`)
