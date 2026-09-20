@@ -478,7 +478,7 @@ class TanqiDrawingStudioActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        drawingPollingJob?.cancel(); voicePageController?.stopListening(); audioQueuePlayer.stopAndClear()
+        drawingPollingJob?.cancel(); voicePageController?.release(); audioQueuePlayer.stopAndClear()
         try { audioHandler.stopRecording(); audioHandler.stopPlayback() } catch (e: Exception) {}
         VolcengineRealtimeManager.disconnect()
     }
