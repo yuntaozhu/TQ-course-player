@@ -30,7 +30,7 @@ class CourseViewModel(application: Application) : AndroidViewModel(application) 
     val activePlayingCourse = MutableStateFlow<Course?>(null)
     val currentNavTab = MutableStateFlow(0) // 0: Home, 1: History, 2: Settings
 
-    val currentMode = MutableStateFlow(PlaybackMode.VOICE)
+    val currentMode = MutableStateFlow(PlaybackMode.AUTO)
     val autoReadOnFlip = MutableStateFlow(false)
     val showModeSelectionDialog = MutableStateFlow(false)
 
@@ -42,7 +42,7 @@ class CourseViewModel(application: Application) : AndroidViewModel(application) 
                 PlaybackMode.VOICE -> VoicePlaybackState()
                 PlaybackMode.MANUAL_REMOTE -> ManualPlaybackState()
             }
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, VoicePlaybackState())
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, AutoPlaybackState())
     
     private val _classroomCommand = MutableSharedFlow<ClassroomCommand>(extraBufferCapacity = 1)
     val classroomCommand: SharedFlow<ClassroomCommand> = _classroomCommand.asSharedFlow()

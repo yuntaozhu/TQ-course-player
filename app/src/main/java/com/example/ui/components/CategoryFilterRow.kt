@@ -22,7 +22,7 @@ fun CategoryFilterRow(
     selectedCategory: String,
     onCategorySelected: (String) -> Unit
 ) {
-    val categories = listOf("全部", "科学探索", "逻辑数学", "趣味编程", "语言启蒙")
+    val categories = listOf("全部", "第1册", "第3册", "第5册", "第7册", "科学探索")
 
     Row(
         modifier = Modifier

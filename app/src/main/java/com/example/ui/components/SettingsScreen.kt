@@ -90,10 +90,10 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 val storagePaths = listOf(
-                    "/storage/udisk0",
+                    "/mnt/usb_storage/USB_DISK2/udisk0",
                     "/mnt/usb_storage",
-                    "/storage/usbotg",
-                    "/sdcard/xiaofei_courses"
+                    "/storage/udisk0",
+                    "/storage/usbotg"
                 )
 
                 storagePaths.forEach { path ->

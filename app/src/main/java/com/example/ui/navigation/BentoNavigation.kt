@@ -1,28 +1,25 @@
 package com.example.ui.navigation
 
-import androidx.compose.runtime.Composable
-import com.example.ui.CourseViewModel
-import com.example.ui.components.CategoryFilterRow
-import com.example.ui.components.HistoryScreen
-import com.example.ui.components.SettingsScreen
-import com.example.data.Course
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import com.example.data.Course
+import com.example.ui.CourseViewModel
+import com.example.ui.components.CategoryFilterRow
 import com.example.ui.components.FeaturedCourseCard
-import com.example.ui.components.H5InteractiveCourseCard
+import com.example.ui.components.HistoryScreen
 import com.example.ui.components.SecondaryCourseCard
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import com.example.ui.components.SettingsScreen
 
 object BentoNavigation {
 
@@ -67,18 +64,16 @@ object BentoNavigation {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "没有找到匹配的探奇课件",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF49454F)
+                        text = "未找到课件\n请将课件拷到 U 盘 /mnt/usb_storage/USB_DISK2/udisk0",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color(0xFF49454F),
+                        lineHeight = 22.sp
                     )
                 }
             } else {
-                // Bento Grid Layout
-                val featuredCourse = allCourses.firstOrNull { it.colorVariant == "featured" } ?: allCourses.first()
-                val remainingCourses = allCourses.filter { it.id != featuredCourse.id }
-                val h5Course = remainingCourses.firstOrNull { !it.isVideo } ?: remainingCourses.firstOrNull()
-                val secondaryList = remainingCourses.filter { it.id != h5Course?.id }
+                val featured = allCourses.first()
+                val rest = allCourses.drop(1)
 
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
@@ -87,27 +82,13 @@ object BentoNavigation {
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    // Row 1: Featured Big Card (Spans full width)
                     item(span = { GridItemSpan(2) }) {
                         FeaturedCourseCard(
-                            course = featuredCourse,
+                            course = featured,
                             onPlay = { viewModel.startPlaying(it) }
                         )
                     }
-
-                    // Row 2 Left: Interactive H5 Card (Height aligned)
-                    h5Course?.let { h5 ->
-                        item(span = { GridItemSpan(1) }) {
-                            H5InteractiveCourseCard(
-                                course = h5,
-                                onPlay = { viewModel.startPlaying(it) },
-                                modifier = Modifier.height(180.dp)
-                            )
-                        }
-                    }
-
-                    // Secondary Cards
-                    items(secondaryList) { course ->
+                    items(rest, key = { it.id }) { course ->
                         SecondaryCourseCard(
                             course = course,
                             onPlay = { viewModel.startPlaying(it) }

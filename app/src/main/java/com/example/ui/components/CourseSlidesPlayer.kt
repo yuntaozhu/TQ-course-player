@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.key
 import com.example.data.Course
 import com.example.robot.RobotHardwareController
 import com.example.service.RobotHardwareManager
@@ -105,6 +106,7 @@ fun CourseSlidesPlayer(
     var autoNextTimerSeconds by remember { mutableIntStateOf(0) }
     var isTimerActive by remember { mutableStateOf(false) }
     var isTimerPausedByTeacher by remember { mutableStateOf(false) }
+    var pendingVideoAutoAdvance by remember { mutableStateOf(false) }
 
     val currentPage = pages.getOrElse(currentPageIndex) { pages.first() }
 
@@ -399,8 +401,7 @@ fun CourseSlidesPlayer(
 
         isTimerActive = false
         isTimerPausedByTeacher = false
-        val durationSec = ((page.duration.coerceAtLeast(1000L) + 999) / 1000L).toInt()
-        autoNextTimerSeconds = durationSec
+        pendingVideoAutoAdvance = false
 
         if (page.action.isNotEmpty()) {
             hardwareController.executeAction(page.action)
@@ -411,16 +412,20 @@ fun CourseSlidesPlayer(
             val audioFile = resolveAssetFile(courseDir, pageAudio)
             if (audioFile != null) {
                 try {
+                    val loopMusic = pageAudio.contains("音乐")
                     val player = android.media.MediaPlayer().apply {
                         setAudioAttributes(
                             android.media.AudioAttributes.Builder()
                                 .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                                .setContentType(
+                                    if (loopMusic) android.media.AudioAttributes.CONTENT_TYPE_MUSIC
+                                    else android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION
+                                )
                                 .build()
                         )
                         setDataSource(audioFile.absolutePath)
-                        isLooping = true
-                        setVolume(0.2f, 0.2f)
+                        isLooping = loopMusic
+                        setVolume(if (loopMusic) 0.25f else 0.8f, if (loopMusic) 0.25f else 0.8f)
                         prepare()
                         start()
                     }
@@ -433,24 +438,35 @@ fun CourseSlidesPlayer(
 
         val isQuiz = page.type == "互动题页"
         val canAutoAdvance = policy.shouldAutoAdvance() && !(isQuiz && policy.holdOnQuizPage())
+        val isVideoPage = page.image.endsWith(".mp4", ignoreCase = true)
+        // duration<=0：视频页等播完；否则按秒倒计时
+        val durationSec = when {
+            page.duration <= 0L -> 0
+            else -> ((page.duration + 999) / 1000L).toInt().coerceAtLeast(1)
+        }
+        autoNextTimerSeconds = durationSec
+
+        suspend fun startAutoAfterNarration() {
+            if (!canAutoAdvance) return
+            if (isVideoPage && page.duration <= 0L) {
+                // 等 VideoView onCompletion（见下方 pendingVideoAutoAdvance）
+                pendingVideoAutoAdvance = true
+            } else {
+                autoNextTimerSeconds = durationSec.coerceAtLeast(1)
+                isTimerActive = true
+            }
+        }
 
         if (policy.shouldAutoRead(autoReadOnFlip) && page.text.isNotBlank()) {
             if (page.wait) {
                 speakAndAwait(page.text)
-                if (canAutoAdvance) {
-                    autoNextTimerSeconds = durationSec
-                    isTimerActive = true
-                }
+                startAutoAfterNarration()
             } else {
                 speakPageTextState(page.text, null)
-                if (canAutoAdvance) {
-                    autoNextTimerSeconds = durationSec
-                    isTimerActive = true
-                }
+                startAutoAfterNarration()
             }
         } else if (canAutoAdvance) {
-            autoNextTimerSeconds = durationSec
-            isTimerActive = true
+            startAutoAfterNarration()
         }
     }
 
@@ -571,20 +587,32 @@ fun CourseSlidesPlayer(
                 ) {
                     val assetFile = resolveAssetFile(courseDir, currentPage.image)
                     if (currentPage.image.endsWith(".mp4", ignoreCase = true) && assetFile != null) {
-                        AndroidView(
-                            factory = { ctx ->
-                                android.widget.VideoView(ctx).apply {
-                                    setVideoPath(assetFile.absolutePath)
-                                    setOnPreparedListener {
-                                        it.isLooping = true
-                                        start()
+                        val playOnce = currentPage.duration <= 0L
+                        val pendingVideoState = rememberUpdatedState(pendingVideoAutoAdvance)
+                        val dispatchVideoState = rememberUpdatedState(dispatchState)
+                        key(currentPageIndex, currentPage.image) {
+                            AndroidView(
+                                factory = { ctx ->
+                                    android.widget.VideoView(ctx).apply {
+                                        setVideoPath(assetFile.absolutePath)
+                                        setOnPreparedListener { mp ->
+                                            mp.isLooping = !playOnce
+                                            start()
+                                        }
+                                        setOnCompletionListener {
+                                            if (pendingVideoState.value) {
+                                                pendingVideoAutoAdvance = false
+                                                dispatchVideoState.value(ClassroomCommand.NEXT, false)
+                                            }
+                                        }
+                                        setOnErrorListener { _, _, _ -> true }
+                                        currentVideoView = this
                                     }
-                                    currentVideoView = this
-                                }
-                            },
-                            modifier = Modifier.fillMaxSize(),
-                            onRelease = { currentVideoView = null }
-                        )
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                                onRelease = { currentVideoView = null }
+                            )
+                        }
                     } else {
                         AndroidView(
                             factory = {

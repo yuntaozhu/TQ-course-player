@@ -1,7 +1,6 @@
 package com.example.data
 
 import android.content.Context
-import android.os.Environment
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -23,272 +22,199 @@ class CourseRepository(
         courseDao.updateProgress(id, position, duration, timestamp)
     }
 
+    /**
+     * 递归扫描 U 盘与本地课件根目录，发现含 course.json 的课时文件夹。
+     * 主路径：/mnt/usb_storage/USB_DISK2/udisk0
+     */
     suspend fun scanStorageForCourses(): Boolean = withContext(Dispatchers.IO) {
-        val planeCourseDir = File("/app/src/plane_course").takeIf { it.exists() }
-            ?: File(context.filesDir, "plane_course").takeIf { it.exists() }
+        val scanned = linkedMapOf<String, Course>()
+        var foundUsbVolume = false
+        val visited = mutableSetOf<String>()
 
-        val possibleUDiskPaths = listOfNotNull(
-            planeCourseDir?.absolutePath,
-            "/storage/udisk0",
-            "/storage/udisk0/xiaofei_courses",
-            "/mnt/usb_storage",
-            "/storage/usbotg",
-            "/storage",
-            Environment.getExternalStorageDirectory().absolutePath + "/xiaofei_courses",
-            Environment.getExternalStorageDirectory().absolutePath + "/udisk0",
-            context.filesDir.absolutePath + "/plane_course"
-        )
-
-        val scannedCourses = mutableListOf<Course>()
-        var foundUDisk = false
-
-        for (pathStr in possibleUDiskPaths) {
-            try {
-                val dir = File(pathStr)
-                if (dir.exists() && dir.isDirectory) {
-                    val files = dir.listFiles()
-                    if (files != null && files.isNotEmpty()) {
-                        foundUDisk = true
-                        scanDirectoryForCourses(dir, scannedCourses)
-                    }
+        val roots = mutableListOf<File>()
+        for (path in CourseStoragePaths.scanRoots) {
+            val f = File(path)
+            if (f.exists() && f.isDirectory) {
+                roots += f
+                if (path.contains("usb", ignoreCase = true) || path.contains("udisk", ignoreCase = true)) {
+                    foundUsbVolume = true
                 }
-            } catch (e: Exception) {
-                Log.e("CourseRepo", "Error accessing path $pathStr", e)
             }
         }
 
-        // If physical courses scanned from U-Disk
-        if (scannedCourses.isNotEmpty()) {
-            courseDao.insertOrUpdateCourses(scannedCourses)
+        // 内置 assets 已拷贝到 filesDir 的演示课
+        val internalPlane = File(context.filesDir, "plane_course")
+        if (internalPlane.exists()) roots += internalPlane
+
+        // 开发机可选：G:/课件
+        val devRoot = File(CourseStoragePaths.DEV_COURSE_ROOT)
+        if (devRoot.exists()) roots += devRoot
+
+        for (root in roots.distinctBy { it.absolutePath }) {
+            try {
+                recursiveScan(root, scanned, visited, depth = 0)
+            } catch (e: Exception) {
+                Log.e(TAG, "Scan failed for ${root.absolutePath}", e)
+            }
+        }
+
+        if (scanned.isNotEmpty()) {
+            courseDao.insertOrUpdateCourses(scanned.values.toList())
+            courseDao.deleteCoursesNotIn(scanned.keys.toList())
+            Log.i(TAG, "Indexed ${scanned.size} courses")
         } else {
-            // Seed built-in robot courses if no USB courses present, ensuring instant playback availability
-            seedSampleCoursesIfEmpty()
+            seedBuiltinIfEmpty()
         }
 
-        return@withContext foundUDisk
+        foundUsbVolume || scanned.isNotEmpty()
     }
 
-    private fun scanDirectoryForCourses(dir: File, resultList: MutableList<Course>) {
-        // First check if dir itself contains course.json or manifest.json
-        val rootManifest = File(dir, "course.json").takeIf { it.exists() }
-            ?: File(dir, "manifest.json").takeIf { it.exists() }
+    private fun recursiveScan(
+        dir: File,
+        out: MutableMap<String, Course>,
+        visited: MutableSet<String>,
+        depth: Int
+    ) {
+        if (depth > 8) return
+        val abs = try {
+            dir.canonicalPath
+        } catch (_: Exception) {
+            dir.absolutePath
+        }
+        if (!visited.add(abs)) return
 
-        if (rootManifest != null) {
-            try {
-                val jsonStr = rootManifest.readText()
-                val json = JSONObject(jsonStr)
-                val title = json.optString("title", dir.name)
-                val category = json.optString("category", "科学探索")
-                val description = json.optString("description", "探奇机器人互动课件")
-                val isVideo = json.optBoolean("isVideo", false)
-                val contentPath = rootManifest.absolutePath
-                val coverPath = File(dir, "纸飞机图.png").takeIf { it.exists() }?.absolutePath
-                    ?: json.optString("coverPath", "https://images.unsplash.com/photo-1517976487492-5750f3195933?w=800")
-                val variant = json.optString("colorVariant", "featured")
+        val courseJson = File(dir, "course.json").takeIf { it.isFile }
+            ?: File(dir, "manifest.json").takeIf { it.isFile }
 
-                resultList.add(
-                    Course(
-                        id = dir.absolutePath,
-                        title = title,
-                        category = category,
-                        coverPath = coverPath,
-                        description = description,
-                        isVideo = isVideo,
-                        contentUrlOrPath = contentPath,
-                        colorVariant = variant
-                    )
-                )
-            } catch (e: Exception) {
-                Log.e("CourseRepo", "Error parsing root manifest in ${dir.absolutePath}", e)
-            }
+        if (courseJson != null) {
+            parseCourseDir(dir, courseJson)?.let { out[it.id] = it }
+            // 课时目录内不再下钻
+            return
         }
 
-        val files = dir.listFiles() ?: return
-        for (file in files) {
-            if (file.isDirectory) {
-                // Check if directory has manifest.json or course.json
-                val manifestFile = File(file, "manifest.json").takeIf { it.exists() }
-                    ?: File(file, "course.json").takeIf { it.exists() }
-                
-                val indexHtml = File(file, "index.html")
-
-                if (manifestFile != null) {
-                    try {
-                        val jsonStr = manifestFile.readText()
-                        val json = JSONObject(jsonStr)
-                        val title = json.optString("title", file.name)
-                        val category = json.optString("category", "科学探索")
-                        val description = json.optString("description", "探奇机器人互动课件")
-                        val isVideo = json.optBoolean("isVideo", !indexHtml.exists())
-                        val contentPath = if (isVideo) {
-                            json.optString("videoPath", File(file, "main.mp4").absolutePath)
-                        } else {
-                            manifestFile.absolutePath
-                        }
-                        val coverPath = File(file, "纸飞机图.png").takeIf { it.exists() }?.absolutePath
-                            ?: json.optString("coverPath", "")
-                        val variant = json.optString("colorVariant", if (isVideo) "featured" else "h5")
-
-                        resultList.add(
-                            Course(
-                                id = file.absolutePath,
-                                title = title,
-                                category = category,
-                                coverPath = coverPath,
-                                description = description,
-                                isVideo = isVideo,
-                                contentUrlOrPath = contentPath,
-                                colorVariant = variant
-                            )
-                        )
-                    } catch (e: Exception) {
-                        Log.e("CourseRepo", "Error parsing course manifest", e)
-                    }
-                } else if (indexHtml.exists()) {
-                    // Offline H5 course directory
-                    resultList.add(
-                        Course(
-                            id = file.absolutePath,
-                            title = file.name,
-                            category = "趣味编程",
-                            coverPath = "",
-                            description = "H5 离线互动课件",
-                            isVideo = false,
-                            contentUrlOrPath = indexHtml.absolutePath,
-                            colorVariant = "h5"
-                        )
-                    )
-                } else {
-                    // Check for video files in folder
-                    val videoFile = file.listFiles()?.firstOrNull { it.name.endsWith(".mp4") || it.name.endsWith(".webm") }
-                    if (videoFile != null) {
-                        resultList.add(
-                            Course(
-                                id = videoFile.absolutePath,
-                                title = file.name,
-                                category = "科学探索",
-                                coverPath = "",
-                                description = "高清机器人视频课程",
-                                isVideo = true,
-                                contentUrlOrPath = videoFile.absolutePath,
-                                colorVariant = "featured"
-                            )
-                        )
-                    }
-                }
-            }
+        val children = dir.listFiles() ?: return
+        for (child in children) {
+            if (!child.isDirectory) continue
+            val name = child.name
+            if (name.startsWith(".") || name.equals("System Volume Information", true)) continue
+            recursiveScan(child, out, visited, depth + 1)
         }
     }
 
-    private suspend fun seedSampleCoursesIfEmpty() {
-        val planeDir = File("/app/src/plane_course").takeIf { it.exists() }
-            ?: File(context.filesDir, "plane_course")
+    private fun parseCourseDir(dir: File, manifest: File): Course? {
+        return try {
+            val json = JSONObject(manifest.readText())
+            val title = json.optString("title", dir.name)
+            val category = json.optString("category", inferCategory(dir))
+            val description = json.optString("description", "探奇机器人互动课件")
+            val coverRel = json.optString("coverPath", "")
+            val coverPath = resolveCover(dir, coverRel)
+            val variant = json.optString("colorVariant", "featured")
 
-        val planeCourseId = if (planeDir.exists()) planeDir.absolutePath else "sample_airplane"
-        val planeContentPath = if (planeDir.exists() && File(planeDir, "course.json").exists()) {
-            File(planeDir, "course.json").absolutePath
-        } else "airplane_course_json"
-
-        val planeCoverPath = if (planeDir.exists() && File(planeDir, "纸飞机图.png").exists()) {
-            File(planeDir, "纸飞机图.png").absolutePath
-        } else "https://images.unsplash.com/photo-1517976487492-5750f3195933?w=800"
-
-        val sampleCourses = listOf(
             Course(
-                id = planeCourseId,
-                title = "飞机发射器 (官方互动课件)",
-                category = "科学探索",
-                coverPath = planeCoverPath,
-                description = "探奇机器人官方纸飞机发射器搭建与飞行比赛互动课件，包含12个精彩环节与互动问答。",
-                lastPosition = 0L,
-                totalDuration = 12 * 60 * 1000L,
+                id = dir.absolutePath,
+                title = title,
+                category = category,
+                coverPath = coverPath,
+                description = description,
                 isVideo = false,
-                contentUrlOrPath = planeContentPath,
-                lastPlayedTimestamp = System.currentTimeMillis(),
+                contentUrlOrPath = manifest.absolutePath,
+                colorVariant = variant
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "Parse course.json failed: ${manifest.absolutePath}", e)
+            null
+        }
+    }
+
+    private fun inferCategory(dir: File): String {
+        // .../1册/第1册第13课电话 或 .../第1册/...
+        var p: File? = dir
+        repeat(3) {
+            val n = p?.name ?: return@repeat
+            val m = Regex("第?(\\d+)册").find(n)
+            if (m != null) return "第${m.groupValues[1]}册"
+            p = p?.parentFile
+        }
+        return "科学探索"
+    }
+
+    private fun resolveCover(dir: File, coverRel: String): String {
+        if (coverRel.isNotBlank()) {
+            val f = File(dir, coverRel)
+            if (f.isFile) return f.absolutePath
+            // coverRel may already be absolute
+            if (File(coverRel).isFile) return coverRel
+        }
+        val candidates = listOf(
+            "resource/作品图.png",
+            "resource/导入.png",
+            "resource/零件.png",
+            "作品图.png",
+            "纸飞机图.png"
+        )
+        for (rel in candidates) {
+            val f = File(dir, rel)
+            if (f.isFile) return f.absolutePath
+        }
+        return ""
+    }
+
+    private suspend fun seedBuiltinIfEmpty() {
+        val existing = courseDao.getAllCoursesOnce()
+        if (existing.isNotEmpty()) return
+
+        // 尝试从 assets 复制演示课
+        ensureBuiltinPlaneCourse()
+
+        val planeDir = File(context.filesDir, "plane_course")
+        val jsonFile = File(planeDir, "course.json")
+        if (jsonFile.exists()) {
+            parseCourseDir(planeDir, jsonFile)?.let {
+                courseDao.insertCourse(it)
+                return
+            }
+        }
+
+        courseDao.insertCourse(
+            Course(
+                id = "sample_airplane",
+                title = "飞机发射器 (内置演示)",
+                category = "第1册",
+                coverPath = "",
+                description = "探奇机器人内置演示课件",
+                isVideo = false,
+                contentUrlOrPath = "airplane_course_json",
                 colorVariant = "featured"
-            ),
-            Course(
-                id = "sample_1",
-                title = "机器人基础原理",
-                category = "科学探索",
-                coverPath = "https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=800",
-                description = "了解机器人的关节电机、传感器与主控芯片工作机制。",
-                lastPosition = 12 * 60 * 1000L + 45 * 1000L, // 12:45
-                totalDuration = 24 * 60 * 1000L, // 24 min
-                isVideo = true,
-                contentUrlOrPath = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-                lastPlayedTimestamp = System.currentTimeMillis() - 3600000L,
-                colorVariant = "blue"
-            ),
-            Course(
-                id = "sample_2",
-                title = "星际探险：坐标学习",
-                category = "逻辑数学",
-                coverPath = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800",
-                description = "在二维网格坐标系中指挥探奇机器人收集星际能源晶体！",
-                lastPosition = 0L,
-                totalDuration = 0L,
-                isVideo = false,
-                contentUrlOrPath = "https://html5test.com", // Fallback web game / interactive canvas
-                lastPlayedTimestamp = System.currentTimeMillis() - 7200000L,
-                colorVariant = "h5"
-            ),
-            Course(
-                id = "sample_3",
-                title = "电路的秘密",
-                category = "科学探索",
-                coverPath = "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800",
-                description = "认识串联电路与并联电路，学习用导线连接开关和发光二极管。",
-                lastPosition = 3 * 60 * 1000L,
-                totalDuration = 15 * 60 * 1000L,
-                isVideo = true,
-                contentUrlOrPath = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4",
-                lastPlayedTimestamp = System.currentTimeMillis() - 14400000L,
-                colorVariant = "blue"
-            ),
-            Course(
-                id = "sample_4",
-                title = "编程逻辑训练",
-                category = "趣味编程",
-                coverPath = "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800",
-                description = "掌握顺序、循环与条件分支结构，为探奇机器人编写动作指令。",
-                lastPosition = 0L,
-                totalDuration = 0L,
-                isVideo = false,
-                contentUrlOrPath = "https://scratch.mit.edu",
-                lastPlayedTimestamp = 0L,
-                colorVariant = "purple"
-            ),
-            Course(
-                id = "sample_5",
-                title = "智能传感器大作战",
-                category = "科学探索",
-                coverPath = "https://images.unsplash.com/photo-1531746790731-6c087fecd65a?w=800",
-                description = "探索超声波避障、红外巡线与陀螺仪姿态传感器的魔法。",
-                lastPosition = 0L,
-                totalDuration = 18 * 60 * 1000L,
-                isVideo = true,
-                contentUrlOrPath = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
-                lastPlayedTimestamp = 0L,
-                colorVariant = "green"
-            ),
-            Course(
-                id = "sample_6",
-                title = "英语趣味单词卡",
-                category = "语言启蒙",
-                coverPath = "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=800",
-                description = "跟探奇机器人一起学习 50 个常用机器人与科学单词！",
-                lastPosition = 0L,
-                totalDuration = 0L,
-                isVideo = false,
-                contentUrlOrPath = "https://bing.com",
-                lastPlayedTimestamp = 0L,
-                colorVariant = "h5"
             )
         )
+    }
 
-        for (c in sampleCourses) {
-            courseDao.insertCourse(c)
+    private fun ensureBuiltinPlaneCourse() {
+        val dest = File(context.filesDir, "plane_course")
+        if (File(dest, "course.json").exists()) return
+        try {
+            dest.mkdirs()
+            context.assets.open("plane_course/course.json").use { input ->
+                File(dest, "course.json").outputStream().use { output -> input.copyTo(output) }
+            }
+            // 可选：拷贝 assets 下其它资源
+            val assetFiles = context.assets.list("plane_course") ?: return
+            for (name in assetFiles) {
+                if (name == "course.json") continue
+                try {
+                    context.assets.open("plane_course/$name").use { input ->
+                        File(dest, name).outputStream().use { output -> input.copyTo(output) }
+                    }
+                } catch (_: Exception) {
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Copy builtin plane_course failed", e)
         }
+    }
+
+    companion object {
+        private const val TAG = "CourseRepo"
     }
 }

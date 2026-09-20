@@ -11,6 +11,9 @@ interface CourseDao {
     @Query("SELECT * FROM courses ORDER BY lastPlayedTimestamp DESC, title ASC")
     fun getAllCourses(): Flow<List<Course>>
 
+    @Query("SELECT * FROM courses ORDER BY title ASC")
+    suspend fun getAllCoursesOnce(): List<Course>
+
     @Query("SELECT * FROM courses WHERE lastPlayedTimestamp > 0 ORDER BY lastPlayedTimestamp DESC")
     fun getPlayHistory(): Flow<List<Course>>
 
