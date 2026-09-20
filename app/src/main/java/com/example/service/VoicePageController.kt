@@ -15,6 +15,7 @@ import org.vosk.Model
 import org.vosk.Recognizer
 import org.vosk.android.StorageService
 import java.io.IOException
+import java.util.concurrent.Executors
 
 /**
  * Classroom / studio voice control via Vosk.
@@ -33,6 +34,8 @@ class VoicePageController(
     private var isRecording = false
     private var recordingThread: Thread? = null
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    private val asrExecutor = Executors.newSingleThreadExecutor()
 
     private var voskModel: Model? = null
     @Volatile private var voskRecognizer: Recognizer? = null
@@ -86,9 +89,9 @@ class VoicePageController(
             "model",
             { model: Model? ->
                 voskModel = model
-                Thread {
+                asrExecutor.execute {
                     rebuildRecognizer("init")
-                }.start()
+                }
             },
             { e: IOException ->
                 Log.e(TAG, "Failed to unpack Vosk model. CHECK IF 'assets/vosk-model-cn' EXISTS!", e)
@@ -104,7 +107,7 @@ class VoicePageController(
             .map { it.replace("\\s+".toRegex(), "").trim() }
             .filter { it.isNotEmpty() }
             .distinct()
-        Thread { rebuildRecognizer("extraPhrases") }.start()
+        asrExecutor.execute { rebuildRecognizer("extraPhrases") }
     }
 
     fun setAllowDirectCommands(allow: Boolean) {
@@ -131,12 +134,13 @@ class VoicePageController(
                 Recognizer(model, targetSampleRate.toFloat())
             }
             synchronized(this) {
-                try {
-                    voskRecognizer?.close()
-                } catch (_: Exception) {
-                }
+                val oldRecognizer = voskRecognizer
                 voskRecognizer = recognizer
                 isAsrReady = true
+                try {
+                    oldRecognizer?.close()
+                } catch (_: Exception) {
+                }
             }
             Log.i(TAG, "Vosk Recognizer ready (mode=$asrMode, reason=$reason)")
         } catch (e: Exception) {
@@ -146,8 +150,13 @@ class VoicePageController(
                 try {
                     val fallback = Recognizer(model, targetSampleRate.toFloat())
                     synchronized(this) {
+                        val oldRecognizer = voskRecognizer
                         voskRecognizer = fallback
                         isAsrReady = true
+                        try {
+                            oldRecognizer?.close()
+                        } catch (_: Exception) {
+                        }
                     }
                     Log.w(TAG, "Fell back to free recognizer after grammar failure")
                 } catch (e2: Exception) {
@@ -302,13 +311,15 @@ class VoicePageController(
 
     private fun flushFinalResult() {
         try {
-            voskRecognizer?.finalResult?.let { finalRes ->
-                val text = parseTextFromJson(finalRes)
-                if (text.isNotEmpty()) {
-                    Log.i(TAG, "Vosk Final on Stop: \"$text\"")
-                    val cmdMatched = onCommandDetected(text)
-                    if (!cmdMatched && onTextRecognized != null) {
-                        mainHandler.post { onTextRecognized.invoke(text) }
+            synchronized(this) {
+                voskRecognizer?.finalResult?.let { finalRes ->
+                    val text = parseTextFromJson(finalRes)
+                    if (text.isNotEmpty()) {
+                        Log.i(TAG, "Vosk Final on Stop: \"$text\"")
+                        val cmdMatched = onCommandDetected(text)
+                        if (!cmdMatched && onTextRecognized != null) {
+                            mainHandler.post { onTextRecognized.invoke(text) }
+                        }
                     }
                 }
             }
@@ -374,26 +385,28 @@ class VoicePageController(
     }
 
     private fun processVosk(buffer: ByteArray, size: Int) {
-        val recognizer = voskRecognizer ?: return
         if (!isAsrReady) return
 
         try {
-            if (recognizer.acceptWaveForm(buffer, size)) {
-                val text = parseTextFromJson(recognizer.result)
-                if (text.isNotEmpty()) {
-                    Log.i(TAG, "Vosk Final: \"$text\"")
-                    val cmdMatched = onCommandDetected(text)
-                    if (!cmdMatched && onTextRecognized != null) {
-                        mainHandler.post { onTextRecognized.invoke(text) }
+            synchronized(this) {
+                val recognizer = voskRecognizer ?: return
+                if (recognizer.acceptWaveForm(buffer, size)) {
+                    val text = parseTextFromJson(recognizer.result)
+                    if (text.isNotEmpty()) {
+                        Log.i(TAG, "Vosk Final: \"$text\"")
+                        val cmdMatched = onCommandDetected(text)
+                        if (!cmdMatched && onTextRecognized != null) {
+                            mainHandler.post { onTextRecognized.invoke(text) }
+                        }
                     }
-                }
-            } else if (asrMode == AsrMode.COMMAND) {
-                // 语法模式下 partial 已足够短，可提前命中翻页类指令
-                val partialText = parseTextFromJson(recognizer.partialResult)
-                if (partialText.isNotEmpty() && isFastCommandPhrase(partialText)) {
-                    Log.i(TAG, "Vosk Partial Match: \"$partialText\"")
-                    if (onCommandDetected(partialText)) {
-                        recognizer.reset()
+                } else if (asrMode == AsrMode.COMMAND) {
+                    // 语法模式下 partial 已足够短，可提前命中翻页类指令
+                    val partialText = parseTextFromJson(recognizer.partialResult)
+                    if (partialText.isNotEmpty() && isFastCommandPhrase(partialText)) {
+                        Log.i(TAG, "Vosk Partial Match: \"$partialText\"")
+                        if (onCommandDetected(partialText)) {
+                            recognizer.reset()
+                        }
                     }
                 }
             }
@@ -529,31 +542,38 @@ class VoicePageController(
         this.isMuted = muted
         if (muted) {
             Log.d(TAG, "ASR muted (drop frames + reset)")
-            try {
-                voskRecognizer?.reset()
-            } catch (_: Exception) {
+            synchronized(this) {
+                try {
+                    voskRecognizer?.reset()
+                } catch (_: Exception) {
+                }
             }
         } else {
             Log.d(TAG, "ASR unmuted")
-            try {
-                voskRecognizer?.reset()
-            } catch (_: Exception) {
+            synchronized(this) {
+                try {
+                    voskRecognizer?.reset()
+                } catch (_: Exception) {
+                }
             }
         }
     }
 
     fun release() {
         stopListening()
-        try {
-            voskRecognizer?.close()
-        } catch (_: Exception) {
+        asrExecutor.shutdown()
+        synchronized(this) {
+            isAsrReady = false
+            try {
+                voskRecognizer?.close()
+            } catch (_: Exception) {
+            }
+            voskRecognizer = null
+            try {
+                voskModel?.close()
+            } catch (_: Exception) {
+            }
+            voskModel = null
         }
-        voskRecognizer = null
-        isAsrReady = false
-        try {
-            voskModel?.close()
-        } catch (_: Exception) {
-        }
-        voskModel = null
     }
 }
