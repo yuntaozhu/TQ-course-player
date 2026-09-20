@@ -492,7 +492,7 @@ fun CourseSlidesPlayer(
     // 遥控 / ViewModel 指令
     LaunchedEffect(Unit) {
         viewModel.classroomCommand.collectLatest { command ->
-            dispatchState(command, fromTeacher = true)
+            dispatchState.invoke(command, true)
         }
     }
 
