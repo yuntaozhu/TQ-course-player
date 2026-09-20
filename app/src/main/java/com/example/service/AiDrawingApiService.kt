@@ -85,7 +85,7 @@ data class VolcRealtimeConfig(
 
 object AiDrawingApiService {
     private const val TAG = "AiDrawingApiService"
-    var baseUrl: String = "https://tanqibot.up.railway.app"
+    var baseUrl: String = TanqiApiConfig.BASE_URL
     var deviceToken: String = "test-token-123"
 
     private val client = getUnsafeOkHttpClient()

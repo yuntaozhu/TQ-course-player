@@ -957,7 +957,7 @@ private suspend fun fetchTanqiAiResponse(
     questionContext: String?
 ): Pair<String, String?> = withContext(Dispatchers.IO) {
     try {
-        val url = java.net.URL("https://tanqibot.up.railway.app/api/device/v1/chat")
+            val url = java.net.URL("${com.example.service.TanqiApiConfig.BASE_URL}/api/device/v1/chat")
         val conn = url.openConnection() as java.net.HttpURLConnection
         conn.requestMethod = "POST"
         conn.setRequestProperty("Content-Type", "application/json")

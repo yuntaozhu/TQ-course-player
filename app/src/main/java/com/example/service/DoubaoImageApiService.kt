@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit
  */
 object DoubaoImageApiService {
     private const val TAG = "DoubaoImageApiService"
-    private var baseUrl: String = "https://tanqibot.up.railway.app"
+    private var baseUrl: String = TanqiApiConfig.BASE_URL
     private var deviceToken: String = "test-token-123"
 
     private val client = OkHttpClient.Builder()

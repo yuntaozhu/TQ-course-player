@@ -214,13 +214,15 @@ object RobotHardwareManager {
             try {
                 mainHandler.post { onStart() }
                 
-                val url = URL("https://tanqibot.up.railway.app/api/v1/tts")
-                val conn = url.openConnection() as HttpsURLConnection
-                
-                // CRITICAL: Bypass SSL verification for Android 5.1.1
-                conn.sslSocketFactory = getUnsafeSslSocketFactory()
-                conn.hostnameVerifier = HostnameVerifier { _, _ -> true }
-                
+                val url = URL("${TanqiApiConfig.BASE_URL}/api/v1/tts")
+                val conn = url.openConnection() as HttpURLConnection
+
+                // HTTPS 时才做证书绕过（Android 5.1.1 兼容）；当前阿里云为 HTTP
+                if (conn is HttpsURLConnection) {
+                    conn.sslSocketFactory = getUnsafeSslSocketFactory()
+                    conn.hostnameVerifier = HostnameVerifier { _, _ -> true }
+                }
+
                 conn.requestMethod = "POST"
                 conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
                 conn.setRequestProperty("Accept", "audio/mpeg, audio/wav, */*")
@@ -238,7 +240,7 @@ object RobotHardwareManager {
 
                 conn.outputStream.use { it.write(jsonBody.toString().toByteArray(Charsets.UTF_8)) }
 
-                if (conn.responseCode == HttpsURLConnection.HTTP_OK) {
+                if (conn.responseCode == HttpURLConnection.HTTP_OK) {
                     val tempFile = File(context.cacheDir, "tts_cache.mp3")
                     if (tempFile.exists()) tempFile.delete()
 
