@@ -1,70 +1,72 @@
-OK  G:\课件\1册\第1册第01课长颈鹿和小蜗牛  pages=15
-OK  G:\课件\1册\第1册第02课贪吃的小蛇  pages=12
-OK  G:\课件\1册\第1册第03课管道狗  pages=12
-OK  G:\课件\1册\第1册第04课饲养员  pages=12
-OK  G:\课件\1册\第1册第05课爱玩的小球  pages=13
-OK  G:\课件\1册\第1册第06课滑梯  pages=14
-OK  G:\课件\1册\第1册第07课小球发射器  pages=12
-OK  G:\课件\1册\第1册第08课滚滚乐  pages=14
-OK  G:\课件\1册\第1册第09课望远镜  pages=12
-OK  G:\课件\1册\第1册第10课照相机  pages=14
-OK  G:\课件\1册\第1册第11课蒸汽船  pages=14
-OK  G:\课件\1册\第1册第12课穿越山洞  pages=14
-OK  G:\课件\1册\第1册第13课电话  pages=12
-OK  G:\课件\1册\第1册第14课篮球场  pages=14
-OK  G:\课件\1册\第1册第15课洗手盆  pages=14
-OK  G:\课件\1册\第1册第16课管道怪物  pages=12
-OK  G:\课件\1册\第1册第17课大象床  pages=12
-OK  G:\课件\1册\第1册第18课飞机  pages=12
-OK  G:\课件\1册\第1册第19课帆船  pages=13
-OK  G:\课件\1册\第1册第20课仙人球  pages=13
-OK  G:\课件\3册\第3册第01课小怪物  pages=11
-OK  G:\课件\3册\第3册第02课飞机  pages=13
-OK  G:\课件\3册\第3册第03课火箭  pages=14
-OK  G:\课件\3册\第3册第04课小乌龟行李箱  pages=13
-OK  G:\课件\3册\第3册第05课小乌龟  pages=13
-OK  G:\课件\3册\第3册第06课蜗牛  pages=13
-OK  G:\课件\3册\第3册第08课蝴蝶  pages=14
-OK  G:\课件\3册\第3册第09课水桶  pages=13
-OK  G:\课件\3册\第3册第10课书  pages=14
-OK  G:\课件\3册\第3册第12课旋转机器人  pages=14
-OK  G:\课件\3册\第3册第13课海盗船  pages=13
-OK  G:\课件\3册\第3册第14课森林舞台  pages=14
-OK  G:\课件\3册\第3册第15课旋转飞椅  pages=14
-OK  G:\课件\3册\第3册第16课旋转大树  pages=14
-OK  G:\课件\3册\第3册第17课跷跷板  pages=14
-OK  G:\课件\3册\第3册第18课鸭鸭船  pages=13
-OK  G:\课件\3册\第3册第19课鳄鱼的嘴巴  pages=14
-OK  G:\课件\3册\第3册第20课乌篷船  pages=13
-OK  G:\课件\5册\第5册第04课赛车  pages=14
-OK  G:\课件\5册\第5册第05课搅拌机  pages=13
-OK  G:\课件\5册\第5册第06课圆盘锯  pages=14
-OK  G:\课件\5册\第5册第07课手摇锯  pages=14
-OK  G:\课件\5册\第5册第08课旋转稻草人  pages=13
-OK  G:\课件\5册\第5册第09课地月模型  pages=14
-OK  G:\课件\5册\第5册第10课直升飞机  pages=14
-OK  G:\课件\5册\第5册第11课唱片机  pages=13
-OK  G:\课件\5册\第5册第12课旋转爱心  pages=13
-OK  G:\课件\5册\第5册第13课推推车  pages=14
-OK  G:\课件\5册\第5册第14课趣味旋转椅  pages=14
-OK  G:\课件\7册\第7册第01课垃圾桶  pages=17
-OK  G:\课件\7册\第7册第02课陪伴机器人  pages=13
-OK  G:\课件\7册\第7册第03课烧烤架  pages=14
-OK  G:\课件\7册\第7册第04课送餐车  pages=13
-OK  G:\课件\7册\第7册第05课缠线器  pages=14
-OK  G:\课件\7册\第7册第06课旋转餐桌  pages=13
-OK  G:\课件\7册\第7册第07课幸运大转盘  pages=14
-OK  G:\课件\7册\第7册第08课旋转鸟笼  pages=14
-OK  G:\课件\7册\第7册第09课轮椅  pages=13
-OK  G:\课件\7册\第7册第10课赛车  pages=13
-OK  G:\课件\7册\第7册第11课火车  pages=13
-OK  G:\课件\7册\第7册第12课行李车  pages=13
-OK  G:\课件\7册\第7册第13课奇妙的花朵  pages=14
-OK  G:\课件\7册\第7册第14课双螺旋桨飞机  pages=14
-OK  G:\课件\7册\第7册第15课服务机器人  pages=13
-OK  G:\课件\7册\第7册第16课跳舞游戏  pages=13
-OK  G:\课件\7册\第7册第17课加特林  pages=13
-OK  G:\课件\7册\第7册第18课足球守门员  pages=13
-OK  G:\课件\7册\第7册第19课超市门闸  pages=14
-OK  G:\课件\7册\第7册第20课帆船  pages=14
-Done. ok=69 fail=0
+OK  第1册第01课长颈鹿和小蜗牛  src=md:第1册第01课长颈鹿和小蜗牛.md  pages=18 quiz=3 rollcall≈2
+OK  第1册第02课贪吃的小蛇  src=md:第1册第02课贪吃的小蛇.md  pages=15 quiz=1 rollcall≈2
+OK  第1册第03课管道狗  src=md:第1册第03课管道狗.md  pages=15 quiz=1 rollcall≈2
+OK  第1册第04课饲养员  src=md:第1册第04课饲养员.md  pages=15 quiz=1 rollcall≈2
+OK  第1册第05课爱玩的小球  src=md:第1册第05课爱玩的小球.md  pages=16 quiz=1 rollcall≈2
+OK  第1册第06课滑梯  src=md:第1册第06课滑梯.md  pages=17 quiz=1 rollcall≈2
+OK  第1册第07课小球发射器  src=md:第1册第07课小球发射器.md  pages=15 quiz=1 rollcall≈2
+OK  第1册第08课滚滚乐  src=md:第1册第08课滚滚乐.md  pages=17 quiz=1 rollcall≈2
+OK  第1册第09课望远镜  src=md:第1册第09课望远镜.md  pages=15 quiz=1 rollcall≈2
+OK  第1册第10课照相机  src=md:第1册第10课照相机.md  pages=17 quiz=1 rollcall≈2
+OK  第1册第11课蒸汽船  src=md:第1册第11课蒸汽船.md  pages=17 quiz=1 rollcall≈2
+OK  第1册第12课穿越山洞  src=md:第1册第12课穿越山洞.md  pages=17 quiz=1 rollcall≈2
+OK  第1册第13课电话  src=md:第1册第13课电话.md  pages=15 quiz=1 rollcall≈2
+OK  第1册第14课篮球场  src=md:第1册第14课篮球场.md  pages=17 quiz=1 rollcall≈2
+OK  第1册第15课洗手盆  src=md:第1册第15课洗手盆.md  pages=17 quiz=1 rollcall≈2
+OK  第1册第16课管道怪物  src=md:第1册第16课管道怪物.md  pages=15 quiz=1 rollcall≈2
+OK  第1册第17课大象床  src=md:第1册第17课大象床.md  pages=15 quiz=1 rollcall≈2
+OK  第1册第18课飞机  src=md:第1册第18课飞机.md  pages=15 quiz=1 rollcall≈2
+OK  第1册第19课帆船  src=md:第1册第19课帆船.md  pages=16 quiz=1 rollcall≈2
+OK  第1册第20课仙人球  src=md:第1册第20课仙人球.md  pages=16 quiz=1 rollcall≈2
+OK  第3册第01课小怪物  src=md:第3册第01课小怪物.md  pages=16 quiz=2 rollcall≈2
+OK  第3册第02课飞机  src=md:第3册第02课飞机.md  pages=16 quiz=1 rollcall≈2
+OK  第3册第03课火箭  src=md:第3册第03课火箭.md  pages=17 quiz=1 rollcall≈2
+OK  第3册第04课小乌龟行李箱  src=md:第3册第04课小乌龟行李箱.md  pages=16 quiz=1 rollcall≈2
+OK  第3册第05课小乌龟  src=md:第3册第05课小乌龟.md  pages=16 quiz=1 rollcall≈2
+OK  第3册第06课蜗牛  src=md:第3册第06课蜗牛.md  pages=16 quiz=1 rollcall≈2
+OK  第3册第07课猫头鹰  src=md:第3册第07课猫头鹰.md  pages=16 quiz=1 rollcall≈2
+OK  第3册第08课蝴蝶  src=md:第3册第08课蝴蝶.md  pages=17 quiz=1 rollcall≈2
+OK  第3册第09课水桶  src=md:第3册第09课水桶.md  pages=16 quiz=1 rollcall≈2
+OK  第3册第10课书  src=md:第3册第10课书.md  pages=17 quiz=1 rollcall≈2
+OK  第3册第11课收音机  src=md:第3册第11课收音机.md  pages=16 quiz=1 rollcall≈2
+OK  第3册第12课旋转机器人  src=md:第3册第12课旋转机器人.md  pages=17 quiz=1 rollcall≈2
+OK  第3册第13课海盗船  src=md:第3册第13课海盗船.md  pages=16 quiz=1 rollcall≈2
+OK  第3册第14课森林舞台  src=md:第3册第14课森林舞台.md  pages=17 quiz=1 rollcall≈2
+OK  第3册第15课旋转飞椅  src=md:第3册第15课旋转飞椅.md  pages=17 quiz=1 rollcall≈2
+OK  第3册第16课旋转大树  src=md:第3册第16课旋转大树.md  pages=17 quiz=1 rollcall≈2
+OK  第3册第17课跷跷板  src=md:第3册第17课跷跷板.md  pages=17 quiz=1 rollcall≈2
+OK  第3册第18课鸭鸭船  src=md:第3册第18课鸭鸭船.md  pages=16 quiz=1 rollcall≈2
+OK  第3册第19课鳄鱼的嘴巴  src=md:第3册第19课鳄鱼的嘴巴.md  pages=17 quiz=1 rollcall≈2
+OK  第3册第20课乌篷船  src=md:第3册第20课乌篷船.md  pages=16 quiz=1 rollcall≈2
+OK  第5册第04课赛车  src=md:第5册第04课赛车.md  pages=17 quiz=1 rollcall≈2
+OK  第5册第05课搅拌机  src=md:第5册第05课搅拌机.md  pages=16 quiz=1 rollcall≈2
+OK  第5册第06课圆盘锯  src=md:第5册第06课圆盘锯.md  pages=17 quiz=1 rollcall≈2
+OK  第5册第07课手摇锯  src=md:第5册第07课手摇锯.md  pages=17 quiz=1 rollcall≈2
+OK  第5册第08课旋转稻草人  src=md:第5册第08课旋转稻草人.md  pages=16 quiz=1 rollcall≈2
+OK  第5册第09课地月模型  src=md:第5册第09课地月模型.md  pages=17 quiz=1 rollcall≈2
+OK  第5册第10课直升飞机  src=md:第5册第10课直升飞机.md  pages=17 quiz=1 rollcall≈2
+OK  第5册第11课唱片机  src=md:第5册第11课唱片机.md  pages=16 quiz=1 rollcall≈2
+OK  第5册第12课旋转爱心  src=md:第5册第12课旋转爱心.md  pages=16 quiz=1 rollcall≈2
+OK  第5册第13课推推车  src=md:第5册第13课推推车.md  pages=17 quiz=1 rollcall≈2
+OK  第5册第14课趣味旋转椅  src=md:第5册第14课趣味旋转椅.md  pages=17 quiz=1 rollcall≈2
+OK  第7册第01课垃圾桶  src=md:第7册第01课垃圾桶.md  pages=20 quiz=1 rollcall≈2
+OK  第7册第02课陪伴机器人  src=md:第7册第02课陪伴机器人.md  pages=16 quiz=1 rollcall≈2
+OK  第7册第03课烧烤架  src=md:第7册第03课烧烤架.md  pages=17 quiz=1 rollcall≈2
+OK  第7册第04课送餐车  src=md:第7册第04课送餐车.md  pages=16 quiz=1 rollcall≈2
+OK  第7册第05课缠线器  src=md:第7册第05课缠线器.md  pages=17 quiz=1 rollcall≈2
+OK  第7册第06课旋转餐桌  src=md:第7册第06课旋转餐桌.md  pages=16 quiz=1 rollcall≈2
+OK  第7册第07课幸运大转盘  src=md:第7册第07课幸运大转盘.md  pages=17 quiz=1 rollcall≈2
+OK  第7册第08课旋转鸟笼  src=md:第7册第08课旋转鸟笼.md  pages=17 quiz=1 rollcall≈2
+OK  第7册第09课轮椅  src=md:第7册第09课轮椅.md  pages=16 quiz=1 rollcall≈2
+OK  第7册第10课赛车  src=md:第7册第10课赛车.md  pages=16 quiz=1 rollcall≈2
+OK  第7册第11课火车  src=md:第7册第11课火车.md  pages=16 quiz=1 rollcall≈2
+OK  第7册第12课行李车  src=md:第7册第12课行李车.md  pages=16 quiz=1 rollcall≈2
+OK  第7册第13课奇妙的花朵  src=md:第7册第13课奇妙的花朵.md  pages=17 quiz=1 rollcall≈2
+OK  第7册第14课双螺旋桨飞机  src=md:第7册第14课双螺旋桨飞机.md  pages=17 quiz=1 rollcall≈2
+OK  第7册第15课服务机器人  src=md:第7册第15课服务机器人.md  pages=16 quiz=1 rollcall≈2
+OK  第7册第16课跳舞游戏  src=md:第7册第16课跳舞游戏.md  pages=16 quiz=1 rollcall≈2
+OK  第7册第17课加特林  src=md:第7册第17课加特林.md  pages=16 quiz=1 rollcall≈2
+OK  第7册第18课足球守门员  src=md:第7册第18课足球守门员.md  pages=16 quiz=1 rollcall≈2
+OK  第7册第19课超市门闸  src=md:第7册第19课超市门闸.md  pages=17 quiz=1 rollcall≈2
+OK  第7册第20课帆船  src=md:第7册第20课帆船.md  pages=17 quiz=1 rollcall≈2
+Done. ok=71 fail=0 quiz_pages=74 rollcall_pages≈142

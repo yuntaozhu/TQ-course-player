@@ -213,7 +213,14 @@ fun CourseSlidesPlayer(
         }
         lastHeardCommand = "🎙️ 选择了 ${('A' + optIndex)}"
         speakPageText(feedback, null)
-        if (ok) hardwareController.moveHandNext()
+        // 答对举手点头，答错轻轻摇头（与 course.json 点名/互动语义一致）
+        coroutineScope.launch {
+            if (ok) {
+                hardwareController.executeAction("raise_hand;sleep|450;nod_head;sleep|300;hand_reset")
+            } else {
+                hardwareController.executeAction("shake_head")
+            }
+        }
     }
 
     /**
@@ -929,22 +936,26 @@ private fun releaseMediaPlayer(player: android.media.MediaPlayer?) {
 }
 
 private fun resolveCourseDir(course: Course, context: android.content.Context): File {
-    val internalPlaneDir = File(context.filesDir, "plane_course")
-    return when {
-        File(course.id).isDirectory && File(course.id).exists() -> File(course.id)
-        File(course.contentUrlOrPath).isDirectory -> File(course.contentUrlOrPath)
-        File(course.contentUrlOrPath).parentFile?.exists() == true ->
-            File(course.contentUrlOrPath).parentFile!!
-        internalPlaneDir.exists() -> internalPlaneDir
-        else -> internalPlaneDir
+    // 1) contentUrlOrPath 指向 course.json → 父目录即课时根
+    val content = File(course.contentUrlOrPath)
+    if (content.isFile && content.name.endsWith(".json", true) && content.parentFile?.exists() == true) {
+        return content.parentFile!!
     }
+    // 2) content / id 本身是课时目录
+    if (content.isDirectory) return content
+    val byId = File(course.id)
+    if (byId.isDirectory) return byId
+    // 3) 内置演示
+    val internal = File(context.filesDir, "plane_course")
+    if (internal.exists()) return internal
+    return internal
 }
 
 private fun resolveAssetFile(courseDir: File, relative: String): File? {
     if (relative.isBlank()) return null
     val direct = File(courseDir, relative)
     if (direct.exists()) return direct
-    val inResource = File(courseDir, "resource/$relative")
+    val inResource = File(courseDir, "resource/${File(relative).name}")
     if (inResource.exists()) return inResource
     val byName = File(courseDir, File(relative).name)
     if (byName.exists()) return byName
@@ -957,7 +968,7 @@ private suspend fun fetchTanqiAiResponse(
     questionContext: String?
 ): Pair<String, String?> = withContext(Dispatchers.IO) {
     try {
-            val url = java.net.URL("${com.example.service.TanqiApiConfig.BASE_URL}/api/device/v1/chat")
+        val url = java.net.URL("${com.example.service.TanqiApiConfig.BASE_URL}/api/device/v1/chat")
         val conn = url.openConnection() as java.net.HttpURLConnection
         conn.requestMethod = "POST"
         conn.setRequestProperty("Content-Type", "application/json")
@@ -1008,28 +1019,56 @@ private fun parsePagesFromJson(jsonStr: String): List<CoursePage> {
     return list
 }
 
+/**
+ * 打开某一课时，必须读取该课目录下的 course.json（由 MD 教案生成）。
+ * 仅在完全找不到该课 JSON 时，才回退内置演示课。
+ */
 private fun loadCoursePages(course: Course, context: android.content.Context): List<CoursePage> {
-    val candidates = mutableListOf<File>()
-    val content = course.contentUrlOrPath
-    when {
-        content.endsWith(".json", ignoreCase = true) -> candidates += File(content)
-        File(content).isDirectory -> {
-            candidates += File(content, "course.json")
-            candidates += File(content, "manifest.json")
+    val candidates = linkedSetOf<File>()
+
+    fun addJsonCandidate(f: File?) {
+        if (f == null) return
+        when {
+            f.isFile && f.name.endsWith(".json", true) -> candidates += f
+            f.isDirectory -> {
+                candidates += File(f, "course.json")
+                candidates += File(f, "manifest.json")
+            }
         }
     }
-    if (File(course.id).isDirectory) {
-        candidates += File(course.id, "course.json")
-    }
-    candidates += File(context.filesDir, "plane_course/course.json")
 
-    for (file in candidates.distinctBy { it.absolutePath }) {
-        if (!file.exists()) continue
+    addJsonCandidate(File(course.contentUrlOrPath))
+    addJsonCandidate(File(course.id))
+    // contentUrlOrPath 已是 json 时，其父目录再探一次（防路径写成目录+json 混用）
+    File(course.contentUrlOrPath).parentFile?.let { addJsonCandidate(it) }
+
+    for (file in candidates) {
+        if (!file.isFile) continue
         try {
             val list = parsePagesFromJson(file.readText())
-            if (list.isNotEmpty()) return list
+            if (list.isNotEmpty()) {
+                android.util.Log.i(
+                    "CourseSlidesPlayer",
+                    "Loaded ${list.size} pages from ${file.absolutePath} (course=${course.title})"
+                )
+                return list
+            }
         } catch (e: Exception) {
             android.util.Log.w("CourseSlidesPlayer", "Parse failed: ${file.absolutePath}", e)
+        }
+    }
+
+    android.util.Log.w(
+        "CourseSlidesPlayer",
+        "No course.json for ${course.title} / ${course.contentUrlOrPath}, fallback to builtin"
+    )
+
+    val builtin = File(context.filesDir, "plane_course/course.json")
+    if (builtin.isFile) {
+        try {
+            val list = parsePagesFromJson(builtin.readText())
+            if (list.isNotEmpty()) return list
+        } catch (_: Exception) {
         }
     }
 

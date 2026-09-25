@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-从 G:\\课件 下每课的 .doc + resource/ 生成 course.json。
+从 G:\\课件 下每课的 .md（markitdown 从 Word 转换）+ resource/ 生成 course.json。
+
+优先读取同目录 .md；若无 md 再回退 .docx / .doc（Word COM）。
 
 教案约定（探奇机器人课）：
   - 正文中 @文件名 绑定本页媒体
-  - +N 表示停留/活动秒数
-  - @音频.mp3*次数 为背景/音效
-  - {点名} 为课堂互动占位，生成时改写成友好提示
+  - +N 表示停留/活动秒数 → duration = N * 1000
+  - @音频.mp3*次数 为背景/音效（*N 供播放器侧循环参考，JSON 只写 audio 路径）
+  - {点名} 为课堂点名互动 → 文案改为「请一位小朋友」，并配机器人动作
+  - 课后复习问句 → 互动题页（课件互动）
 """
 
 from __future__ import annotations
@@ -21,14 +24,28 @@ from pathlib import Path
 ROOT = Path(r"G:\课件")
 OUT_REPORT = Path(r"E:\project\TQ-course-player\tools\generate_report.txt")
 
-# 媒体标记
-MEDIA_RE = re.compile(r"@([^\s@]+)")
+# markitdown 会把 * 转义成 \*
+MEDIA_RE = re.compile(r"@([^\s@\\]+)")
 DURATION_RE = re.compile(r"\+(\d+)")
-STAR_AUDIO_RE = re.compile(r"@([^@\s]+\.(?:mp3|wav))\*(\d+)", re.I)
+STAR_AUDIO_RE = re.compile(r"@([^@\s]+\.(?:mp3|wav))\\?\*(\d+)", re.I)
+ROLLCALL_RE = re.compile(r"\{点名\}")
+
+# 课后复习题（课件互动）
+QUIZ_WORK_RE = re.compile(
+    r"(今天我们)?(搭建了|搭了)(什么作品|哪两位动物朋友|哪.个.+)？"
+)
+GENERIC_QUIZ_END_RE = re.compile(r".+[？?]\s*$")
+
+
+def normalize_raw(raw: str) -> str:
+    text = raw.replace("\r\n", "\n").replace("\r", "\n")
+    text = text.replace("\\*", "*")
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", " ", text)
+    return text
 
 
 def extract_doc_text(doc_path: Path) -> str:
-    """用 Word COM 抽取 .doc 纯文本。"""
+    """用 Word COM 抽取 .doc/.docx 纯文本（仅作回退）。"""
     import win32com.client  # type: ignore
 
     word = win32com.client.Dispatch("Word.Application")
@@ -37,12 +54,27 @@ def extract_doc_text(doc_path: Path) -> str:
     try:
         doc = word.Documents.Open(str(doc_path), False, True)
         try:
-            text = doc.Content.Text
+            return doc.Content.Text or ""
         finally:
             doc.Close(False)
-        return text or ""
     finally:
         word.Quit()
+
+
+def load_lesson_text(lesson_dir: Path) -> tuple[str, str]:
+    """返回 (文本, 来源说明)。优先 .md。"""
+    mds = sorted(lesson_dir.glob("*.md"))
+    # 排除日志类
+    mds = [p for p in mds if not p.name.startswith("_")]
+    if mds:
+        return mds[0].read_text(encoding="utf-8"), f"md:{mds[0].name}"
+
+    for pattern in ("*.docx", "*.doc"):
+        docs = sorted(lesson_dir.glob(pattern))
+        docs = [p for p in docs if p.suffix.lower() in (".doc", ".docx")]
+        if docs:
+            return extract_doc_text(docs[0]), f"word:{docs[0].name}"
+    raise FileNotFoundError(f"无 md/doc: {lesson_dir}")
 
 
 def find_resource_dir(lesson_dir: Path) -> Path:
@@ -50,33 +82,13 @@ def find_resource_dir(lesson_dir: Path) -> Path:
     return res if res.is_dir() else lesson_dir
 
 
-def resolve_media(name: str, res_dir: Path) -> str | None:
+def resolve_media(name: str, res_dir: Path) -> str:
     """返回相对课时目录的路径，如 resource/导入.png。"""
-    base = name.strip()
-    candidates = [
-        res_dir / base,
-        lesson_parent_resource(res_dir) / base if res_dir.name == "resource" else res_dir / base,
-    ]
-    # also try basename
-    for c in (res_dir / Path(base).name,):
-        candidates.append(c)
-    for c in candidates:
-        if c.is_file():
-            if c.parent.name == "resource":
-                return f"resource/{c.name}"
-            return c.name
-    # 文件可能稍后拷贝，仍写 resource/ 相对路径
-    if (res_dir / Path(base).name).parent.name == "resource" or res_dir.name == "resource":
-        return f"resource/{Path(base).name}"
-    return f"resource/{Path(base).name}"
-
-
-def lesson_parent_resource(res_dir: Path) -> Path:
-    return res_dir
+    base = Path(name.strip()).name
+    return f"resource/{base}"
 
 
 def lesson_title_from_folder(folder_name: str) -> str:
-    # 第1册第13课电话 -> 第13课 电话
     m = re.search(r"第(\d+)册第0*(\d+)课(.+)", folder_name)
     if m:
         return f"第{int(m.group(2))}课 {m.group(3)}"
@@ -90,39 +102,144 @@ def category_from_folder(folder_name: str, book_name: str) -> str:
     return book_name
 
 
+def work_name_from_title(title: str) -> str:
+    m = re.search(r"课\s*(.+)$", title)
+    return m.group(1).strip() if m else title
+
+
 def clean_speech(text: str) -> str:
     t = text
     t = STAR_AUDIO_RE.sub("", t)
     t = MEDIA_RE.sub("", t)
     t = DURATION_RE.sub("", t)
-    t = t.replace("{点名}", "请一位小朋友")
+    t = ROLLCALL_RE.sub("请一位小朋友", t)
     t = re.sub(r"\s+", " ", t).strip()
     t = t.replace(" ,", "，").strip(" ，。;；")
     if t and t[-1] not in "。！？…":
-        t += "。"
+        # 问句保留问号
+        if not t.endswith("？") and not t.endswith("?"):
+            t += "。"
     return t
+
+
+def default_robot_action(image: str, has_rollcall: bool) -> str:
+    if has_rollcall:
+        return "raise_hand;sleep|600;shake_head"
+    if not image:
+        return ""
+    if "导入" in image:
+        return "head_up;sleep|700;head_center"
+    if "分享" in image or "点赞" in image:
+        return "shake_head"
+    return ""
+
+
+def build_quiz_page(
+    question: str,
+    work_name: str,
+    image: str,
+    duration_ms: int,
+) -> dict:
+    q = question.strip()
+    if not q.endswith("？") and not q.endswith("?"):
+        q = q.rstrip("。.") + "？"
+
+    options: list[str]
+    correct = 0
+    success = "答对啦，你听课真认真！"
+    fail = f"不对哦，再想一想，我们今天搭的是{work_name}。"
+
+    if re.search(r"搭建了什么作品|搭了什么作品", q):
+        options = [work_name, "小房子", "大风车", "小汽车"]
+    elif re.search(r"哪两位动物朋友|哪两个", q):
+        options = [work_name, "大象和狮子", "小猫和小狗", "小鸟和青蛙"]
+        fail = f"不对哦，再想一想，今天的朋友是{work_name}。"
+    elif re.search(r"什么地方长长的|哪里长长的", q):
+        options = ["脖子", "尾巴", "耳朵", "嘴巴"]
+        fail = "不对哦，再看一看长颈鹿哪里长长的。"
+    elif re.search(r"背上有什么", q):
+        options = ["壳", "翅膀", "轮子", "帽子"]
+        fail = "不对哦，小蜗牛背上有一个壳。"
+    elif re.search(r"左右两边一样吗|两边的样子一样吗", q):
+        options = ["一样", "不一样", "只有一边", "看不出来"]
+        # 小怪物课：对称故事，答案一般是一样
+        fail = "再仔细看看左右两边哦。"
+    elif re.search(r"能不能站稳|站稳了吗", q):
+        options = ["能站稳", "容易倒", "要看怎么搭", "不知道"]
+        correct = 2
+        fail = "再想想，怎样搭才能站得更稳。"
+        success = "很会动脑筋！"
+    elif re.search(r"重要部分|连接方法|怎样活动", q):
+        # 开放题：用作品名作正确项，引导选与本课相关的描述
+        options = [
+            f"{work_name}的重要部分",
+            "和小房子一样",
+            "和大风车一样",
+            "没有重要部分",
+        ]
+        fail = f"再观察一下{work_name}的结构吧。"
+    else:
+        options = [work_name, "小房子", "大风车", "小汽车"]
+
+    return {
+        "type": "互动题页",
+        "text": q,
+        "action": "head_up;sleep|500;head_center",
+        "wait": True,
+        "duration": max(duration_ms, 10000),
+        "image": image or f"resource/作品图.png",
+        "question": q,
+        "options": options,
+        "correct": correct,
+        "successText": success,
+        "failText": fail,
+    }
+
+
+def is_review_quiz_line(speech: str, passed_cleanup: bool) -> bool:
+    """课后复习区的问句 → 互动题。"""
+    if not speech:
+        return False
+    s = speech.strip()
+    if not (s.endswith("？") or s.endswith("?")):
+        return False
+    if QUIZ_WORK_RE.search(s):
+        return True
+    if not passed_cleanup:
+        return False
+    # 整理零件之后、结束语之前的短问句
+    if len(s) <= 40 and GENERIC_QUIZ_END_RE.match(s):
+        # 排除过程性提问（导入/搭建中）
+        skip_kw = ("准备好了吗", "你想改哪里", "愿意用一句话", "你认识它吗", "叫什么吗")
+        if any(k in s for k in skip_kw):
+            return False
+        return True
+    return False
+
+
+def is_closing_narration(speech: str) -> bool:
+    return bool(
+        re.search(
+            r"今天我们完成了|今天，我们认识了|回家后|课程结束了|小朋友们，再见",
+            speech or "",
+        )
+    )
 
 
 def parse_doc_to_pages(raw: str, res_dir: Path, work_name: str) -> list[dict]:
     """
-    将教案按「主视觉变化」合并为页。
-    同一 @png/@mp4 连续段落合并；音频挂到当前页。
+    将教案按「主视觉变化 / 点名 / 复习题」切页。
+    同一 @png/@mp4 连续段落可合并；点名与互动题单独成页。
     """
-    # 统一换行
-    text = raw.replace("\r\n", "\n").replace("\r", "\n")
-    # 有些 Word 导出用 \x07 等，清掉
-    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", " ", text)
-
-    # 按 @媒体 或换行切成片段；保留顺序
-    # 先按行拆，空行忽略
+    text = normalize_raw(raw)
     lines = [ln.strip() for ln in text.split("\n") if ln.strip()]
     if len(lines) <= 1:
-        # 可能整段在一行，用 @ 再切
-        parts = re.split(r"(?=@)", text)
+        parts = re.split(r"(?=@|\{点名\})", text)
         lines = [p.strip() for p in parts if p.strip()]
 
     pages: list[dict] = []
     cur: dict | None = None
+    passed_cleanup = False
 
     def flush():
         nonlocal cur
@@ -134,13 +251,31 @@ def parse_doc_to_pages(raw: str, res_dir: Path, work_name: str) -> list[dict]:
             return
         if not speech:
             speech = f"请看大屏幕，我们一起学习{work_name}。"
+
+        # 复习互动题
+        if cur.get("force_quiz") or is_review_quiz_line(speech, passed_cleanup):
+            pages.append(
+                build_quiz_page(
+                    speech,
+                    work_name,
+                    cur.get("image") or resolve_media("作品图.png", res_dir),
+                    int(cur.get("duration_sec", 10)) * 1000,
+                )
+            )
+            cur = None
+            return
+
+        image = cur.get("image", "") or (
+            pages[-1].get("image", "") if pages else ""
+        )
         page = {
             "type": "讲解页",
             "text": speech,
-            "action": cur.get("action", ""),
+            "action": cur.get("action")
+            or default_robot_action(image, cur.get("has_rollcall", False)),
             "wait": True,
             "duration": int(cur.get("duration_sec", 8)) * 1000,
-            "image": cur.get("image", ""),
+            "image": image,
         }
         if cur.get("audio"):
             page["audio"] = cur["audio"]
@@ -148,6 +283,10 @@ def parse_doc_to_pages(raw: str, res_dir: Path, work_name: str) -> list[dict]:
         cur = None
 
     for line in lines:
+        if "整理零件" in line or "收零件" in line:
+            passed_cleanup = True
+
+        has_rollcall = bool(ROLLCALL_RE.search(line))
         medias = MEDIA_RE.findall(line)
         star_audios = STAR_AUDIO_RE.findall(line)
         durations = [int(x) for x in DURATION_RE.findall(line)]
@@ -164,6 +303,50 @@ def parse_doc_to_pages(raw: str, res_dir: Path, work_name: str) -> list[dict]:
         for a, _times in star_audios:
             audio = resolve_media(a, res_dir)
 
+        # 点名：单独成页（机器人互动）
+        if has_rollcall:
+            flush()
+            cur = {
+                "raw_text": line,
+                "image": image or (pages[-1].get("image") if pages else "") or resolve_media(
+                    "分享.png", res_dir
+                ),
+                "audio": audio or "",
+                "duration_sec": duration_sec or 30,
+                "action": "raise_hand;sleep|600;shake_head",
+                "has_rollcall": True,
+            }
+            # 若后续紧跟掌声，在下一轮挂上；先 flush 点名页
+            flush()
+            continue
+
+        # 纯音频行：挂到上一页
+        if audio and not image and not clean_speech(line):
+            if pages:
+                pages[-1]["audio"] = audio
+            elif cur is not None:
+                cur["audio"] = audio
+            continue
+
+        # 预判是否复习题（需结合当前 image 行文本）
+        tentative_speech = clean_speech(line)
+        force_quiz = is_review_quiz_line(tentative_speech, passed_cleanup) and not is_closing_narration(
+            tentative_speech
+        )
+
+        if force_quiz:
+            flush()
+            cur = {
+                "raw_text": line,
+                "image": image or resolve_media("作品图.png", res_dir),
+                "audio": audio or "",
+                "duration_sec": duration_sec or 10,
+                "action": "",
+                "force_quiz": True,
+            }
+            flush()
+            continue
+
         # 新主视觉则开新页
         if image and cur and cur.get("image") and image != cur.get("image"):
             flush()
@@ -174,101 +357,58 @@ def parse_doc_to_pages(raw: str, res_dir: Path, work_name: str) -> list[dict]:
                 "image": image or "",
                 "audio": audio or "",
                 "duration_sec": duration_sec or 8,
-                "action": "",
+                "action": default_robot_action(image or "", False),
+                "has_rollcall": False,
             }
-            if image and "导入" in image:
-                cur["action"] = "head_up;sleep|700;head_center"
-            if image and ("点赞" in image or "分享" in image):
-                cur["action"] = "shake_head"
         else:
             if image and not cur.get("image"):
                 cur["image"] = image
             if audio:
                 cur["audio"] = audio
             if duration_sec is not None:
-                # 活动时间取更大值（搭建等待等）
                 cur["duration_sec"] = max(cur.get("duration_sec", 8), duration_sec)
+            if not cur.get("action"):
+                cur["action"] = default_robot_action(cur.get("image", ""), False)
 
         cur["raw_text"] = (cur["raw_text"] + " " + line).strip()
 
     flush()
 
-    # 视频页：duration 可为 0，靠 wait；若教案给了很长 +N 保留
+    # 视频页：短 duration → 0 表示等播完
     for p in pages:
         img = p.get("image", "")
-        if img.lower().endswith(".mp4"):
-            # 搭建视频：若 duration 很大（活动时间）保留；否则 0 表示等播完
+        if img.lower().endswith(".mp4") and p.get("type") == "讲解页":
             if p["duration"] < 60000:
                 p["duration"] = 0
 
-    # 追加互动题：只拆「今天我们搭建了什么作品？」这一句，后续结束语单独成页
-    new_pages: list[dict] = []
+    # 结束鼓励页补动作
     for p in pages:
-        text = p.get("text", "")
-        if "今天我们搭建了什么作品" in text or (
-            "搭建了什么作品" in text and p.get("image", "").endswith("作品图.png")
-        ):
-            # 拆成：互动题 + 可能的结束语
-            parts = re.split(r"(今天我们搭建了什么作品？)", text, maxsplit=1)
-            before = ""
-            question_line = "今天我们搭建了什么作品？"
-            after = text
-            if len(parts) >= 3:
-                before = parts[0].strip()
-                after = parts[2].strip()
-            if before:
-                bp = dict(p)
-                bp["text"] = clean_speech(before) if before else before
-                if bp["text"]:
-                    new_pages.append(bp)
-            new_pages.append(
-                {
-                    "type": "互动题页",
-                    "text": question_line,
-                    "action": "",
-                    "wait": True,
-                    "duration": 10000,
-                    "image": p.get("image")
-                    or resolve_media("作品图.png", res_dir)
-                    or "resource/作品图.png",
-                    "question": question_line,
-                    "options": [work_name, "小房子", "大风车", "小汽车"],
-                    "correct": 0,
-                    "successText": "答对啦，你听课真认真！",
-                    "failText": f"不对哦，再想一想，我们今天搭的是{work_name}。",
-                }
-            )
-            if after:
-                rest = clean_speech(after)
-                if rest:
-                    new_pages.append(
-                        {
-                            "type": "讲解页",
-                            "text": rest,
-                            "action": "shake_head",
-                            "wait": True,
-                            "duration": 8000,
-                            "image": p.get("image")
-                            or resolve_media("作品图.png", res_dir)
-                            or "resource/作品图.png",
-                        }
-                    )
-        else:
-            new_pages.append(p)
-
-    # 导入页补动作
-    for p in new_pages:
+        if p.get("type") != "讲解页":
+            continue
+        if is_closing_narration(p.get("text", "")) and not p.get("action"):
+            p["action"] = "shake_head"
         img = p.get("image", "")
         if "导入" in img and not p.get("action"):
             p["action"] = "head_up;sleep|700;head_center"
 
-    return new_pages
+    # 若整课没有任何互动题，在结束前提补一道作品题
+    if not any(p.get("type") == "互动题页" for p in pages):
+        insert_at = len(pages)
+        for i, p in enumerate(pages):
+            if is_closing_narration(p.get("text", "")):
+                insert_at = i
+                break
+        pages.insert(
+            insert_at,
+            build_quiz_page(
+                "今天我们搭建了什么作品？",
+                work_name,
+                resolve_media("作品图.png", res_dir),
+                10000,
+            ),
+        )
 
-
-def work_name_from_title(title: str) -> str:
-    # 第13课 电话 -> 电话
-    m = re.search(r"课\s*(.+)$", title)
-    return m.group(1).strip() if m else title
+    return pages
 
 
 def build_course_json(lesson_dir: Path, book_name: str, raw_text: str) -> dict:
@@ -280,7 +420,7 @@ def build_course_json(lesson_dir: Path, book_name: str, raw_text: str) -> dict:
     cover = None
     for name in ("作品图.png", "导入.png", "零件.png"):
         rel = resolve_media(name, res_dir)
-        if rel and (lesson_dir / rel).exists():
+        if (lesson_dir / rel).exists():
             cover = rel
             break
     if cover is None:
@@ -296,17 +436,30 @@ def build_course_json(lesson_dir: Path, book_name: str, raw_text: str) -> dict:
     }
 
 
+def _lesson_source_dir(lesson: Path) -> Path | None:
+    """定位含教案的目录（兼容多嵌一层的文件夹）。"""
+    if list(lesson.glob("*.md")) or list(lesson.glob("*.docx")) or list(lesson.glob("*.doc")):
+        return lesson
+    # 例如 第3册第07课猫头鹰/第3册第07课猫头鹰/*.md
+    for child in sorted(lesson.iterdir()):
+        if not child.is_dir():
+            continue
+        if list(child.glob("*.md")) or list(child.glob("*.docx")) or list(child.glob("*.doc")):
+            return child
+    return None
+
+
 def iter_lessons(root: Path):
     for book in sorted(root.iterdir()):
-        if not book.is_dir():
+        if not book.is_dir() or book.name.startswith("."):
             continue
         for lesson in sorted(book.iterdir()):
             if not lesson.is_dir():
                 continue
-            docs = list(lesson.glob("*.doc")) + list(lesson.glob("*.docx"))
-            if not docs:
+            src_dir = _lesson_source_dir(lesson)
+            if src_dir is None:
                 continue
-            yield book.name, lesson, docs[0]
+            yield book.name, src_dir
 
 
 def main():
@@ -314,49 +467,47 @@ def main():
         print(f"ROOT not found: {ROOT}", file=sys.stderr)
         sys.exit(1)
 
-    # win32com
-    try:
-        import win32com.client  # noqa: F401
-    except ImportError:
-        os.system(f'"{sys.executable}" -m pip install pywin32 -q')
-        import win32com.client  # noqa: F401
-
-    report = []
+    report: list[str] = []
     ok = 0
     fail = 0
+    quiz_total = 0
+    rollcall_total = 0
 
-    # 复用同一个 Word 实例更快
-    import win32com.client
+    for book_name, lesson_dir in iter_lessons(ROOT):
+        try:
+            raw, source = load_lesson_text(lesson_dir)
+            course = build_course_json(lesson_dir, book_name, raw)
+            out = lesson_dir / "course.json"
+            out.write_text(
+                json.dumps(course, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            n_quiz = sum(1 for p in course["pages"] if p.get("type") == "互动题页")
+            n_roll = sum(
+                1
+                for p in course["pages"]
+                if "raise_hand" in (p.get("action") or "")
+                or "请一位小朋友" in (p.get("text") or "")
+            )
+            quiz_total += n_quiz
+            rollcall_total += n_roll
+            ok += 1
+            msg = (
+                f"OK  {lesson_dir.name}  src={source}  "
+                f"pages={len(course['pages'])} quiz={n_quiz} rollcall≈{n_roll}"
+            )
+            report.append(msg)
+            print(msg)
+        except Exception as e:
+            fail += 1
+            msg = f"FAIL {lesson_dir}: {e}"
+            report.append(msg)
+            print(msg, file=sys.stderr)
 
-    word = win32com.client.Dispatch("Word.Application")
-    word.Visible = False
-    word.DisplayAlerts = 0
-
-    try:
-        for book_name, lesson_dir, doc_path in iter_lessons(ROOT):
-            try:
-                doc = word.Documents.Open(str(doc_path), False, True)
-                try:
-                    raw = doc.Content.Text or ""
-                finally:
-                    doc.Close(False)
-                course = build_course_json(lesson_dir, book_name, raw)
-                out = lesson_dir / "course.json"
-                out.write_text(
-                    json.dumps(course, ensure_ascii=False, indent=2) + "\n",
-                    encoding="utf-8",
-                )
-                ok += 1
-                report.append(f"OK  {lesson_dir}  pages={len(course['pages'])}")
-                print(report[-1])
-            except Exception as e:
-                fail += 1
-                report.append(f"FAIL {lesson_dir}: {e}")
-                print(report[-1], file=sys.stderr)
-    finally:
-        word.Quit()
-
-    summary = f"\nDone. ok={ok} fail={fail}\n"
+    summary = (
+        f"\nDone. ok={ok} fail={fail} "
+        f"quiz_pages={quiz_total} rollcall_pages≈{rollcall_total}\n"
+    )
     print(summary)
     OUT_REPORT.parent.mkdir(parents=True, exist_ok=True)
     OUT_REPORT.write_text("\n".join(report) + summary, encoding="utf-8")
