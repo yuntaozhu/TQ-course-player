@@ -2,11 +2,7 @@ package com.example.service
 
 import android.content.Context
 import android.media.AudioAttributes
-import android.media.AudioFormat
-import android.media.AudioManager
-import android.media.AudioTrack
 import android.media.MediaPlayer
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -16,10 +12,19 @@ import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.security.MessageDigest
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
+import java.util.Locale
 import java.util.concurrent.Executors
-import javax.net.ssl.*
+import java.util.concurrent.Future
+import java.util.concurrent.atomic.AtomicReference
+import javax.net.ssl.HostnameVerifier
+import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLSocketFactory
+import javax.net.ssl.TrustManager
+import javax.net.ssl.X509TrustManager
 
 /**
  * RobotHardwareManager for D7 Robot (Android 5.1.1, RK3288).
@@ -27,13 +32,19 @@ import javax.net.ssl.*
  */
 object RobotHardwareManager {
     private const val TAG = "RobotHardware"
+    private const val TTS_CONNECT_TIMEOUT_MS = 6_000
+    private const val TTS_READ_TIMEOUT_MS = 20_000
+    private const val TTS_MAX_CHUNK_CHARS = 80
+
     private val executor = Executors.newSingleThreadExecutor()
+    private val ttsExecutor = Executors.newSingleThreadExecutor()
     private val audioExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var currentPlayer: MediaPlayer? = null
-    private var activeTtsTask: java.util.concurrent.Future<*>? = null
+    private var activeTtsTask: Future<*>? = null
     @Volatile private var speechEpoch = 0
-    
+    private val pendingOnFinished = AtomicReference<(() -> Unit)?>(null)
+
     private var robotManagerInstance: Any? = null
     private var robotManagerClass: Class<*>? = null
 
@@ -81,6 +92,8 @@ object RobotHardwareManager {
         Log.i(TAG, "stopSpeaking requested")
         speechEpoch++
         activeTtsTask?.cancel(true)
+        activeTtsTask = null
+        val finished = pendingOnFinished.getAndSet(null)
         audioExecutor.execute {
             try {
                 currentPlayer?.let { player ->
@@ -88,15 +101,21 @@ object RobotHardwareManager {
                         if (player.isPlaying) {
                             player.stop()
                         }
-                    } catch (_: Exception) {}
+                    } catch (_: Exception) {
+                    }
                     try {
                         player.release()
-                    } catch (_: Exception) {}
+                    } catch (_: Exception) {
+                    }
                 }
                 currentPlayer = null
             } catch (e: Exception) {
                 Log.e(TAG, "Error stopping speech playback", e)
             }
+        }
+        // 打断时也回调，避免 CourseSlidesPlayer mute/BGM duck 卡住
+        if (finished != null) {
+            mainHandler.post { finished() }
         }
     }
 
@@ -111,8 +130,14 @@ object RobotHardwareManager {
                     method?.let { m ->
                         m.isAccessible = true
                         when (m.parameterTypes.size) {
-                            1 -> { m.invoke(mgr, primary); invoked = true }
-                            2 -> { m.invoke(mgr, primary, secondary); invoked = true }
+                            1 -> {
+                                m.invoke(mgr, primary)
+                                invoked = true
+                            }
+                            2 -> {
+                                m.invoke(mgr, primary, secondary)
+                                invoked = true
+                            }
                         }
                     }
                 }
@@ -121,7 +146,11 @@ object RobotHardwareManager {
             }
 
             if (!invoked) {
-                val action = if (secondary != 0) "${methodName}_${primary}_${secondary}" else "${methodName}_${primary}"
+                val action = if (secondary != 0) {
+                    "${methodName}_${primary}_${secondary}"
+                } else {
+                    "${methodName}_${primary}"
+                }
                 sendHttpAction(action)
             }
         }
@@ -129,7 +158,11 @@ object RobotHardwareManager {
 
     private fun getManager(context: Context): Any? {
         if (robotManagerInstance == null) {
-            val classes = listOf("android.hardware.RobotManager", "android.app.RobotManager", "com.robot.RobotManager")
+            val classes = listOf(
+                "android.hardware.RobotManager",
+                "android.app.RobotManager",
+                "com.robot.RobotManager"
+            )
             val keys = listOf("robot", "robot_manager")
             for (className in classes) {
                 try {
@@ -140,14 +173,17 @@ object RobotHardwareManager {
                         if (robotManagerInstance != null) break
                     }
                     if (robotManagerInstance == null) {
-                        val getInst = clazz.methods.find { it.name == "getInstance" || it.name == "getDefault" }
+                        val getInst = clazz.methods.find {
+                            it.name == "getInstance" || it.name == "getDefault"
+                        }
                         robotManagerInstance = getInst?.invoke(null) ?: clazz.newInstance()
                     }
                     if (robotManagerInstance != null) {
                         Log.i(TAG, "RobotManager linked via $className")
                         break
                     }
-                } catch (_: Exception) {}
+                } catch (_: Exception) {
+                }
             }
         }
         return robotManagerInstance
@@ -161,38 +197,45 @@ object RobotHardwareManager {
             conn.connectTimeout = 500
             conn.responseCode
             conn.disconnect()
-        } catch (_: Exception) {}
+        } catch (_: Exception) {
+        }
     }
 
     /**
-     * Legacy TTS Fallback
+     * Legacy TTS Fallback（本机 8080 / 广播）。同步版供云端失败时在 ttsExecutor 内调用，避免死锁。
      */
     fun speakText(context: Context, text: String) {
         if (text.isBlank()) return
         Log.i(TAG, "Requesting Legacy TTS: $text")
-        executor.execute {
-            var success = false
-            try {
-                val encoded = URLEncoder.encode(text, "UTF-8")
-                val url = URL("http://127.0.0.1:8080/tts?text=$encoded")
-                val conn = url.openConnection() as HttpURLConnection
-                conn.connectTimeout = 1000
-                if (conn.responseCode == 200) success = true
-                conn.disconnect()
-            } catch (_: Exception) {}
+        ttsExecutor.execute { speakTextInternal(context, text) }
+    }
 
-            if (!success) {
-                try {
-                    val intent = android.content.Intent("com.robot.tts.SPEAK").apply { putExtra("text", text) }
-                    context.sendBroadcast(intent)
-                } catch (_: Exception) {}
+    private fun speakTextInternal(context: Context, text: String) {
+        var success = false
+        try {
+            val encoded = URLEncoder.encode(text, "UTF-8")
+            val url = URL("http://127.0.0.1:8080/tts?text=$encoded")
+            val conn = url.openConnection() as HttpURLConnection
+            conn.connectTimeout = 1000
+            if (conn.responseCode == 200) success = true
+            conn.disconnect()
+        } catch (_: Exception) {
+        }
+
+        if (!success) {
+            try {
+                val intent = android.content.Intent("com.robot.tts.SPEAK").apply {
+                    putExtra("text", text)
+                }
+                context.sendBroadcast(intent)
+            } catch (_: Exception) {
             }
         }
     }
 
     /**
-     * FINAL FIX: POST JSON Cloud TTS with SSL bypass and local cache playback.
-     * Prevents URL length limits and MediaPlayer -1003 errors on Android 5.1.1.
+     * Cloud TTS: POST JSON → 缓存 mp3 → MediaPlayer。
+     * 分段串行；speechEpoch 取消；失败走本机兜底并等待估算时长，避免与下一段竞态。
      */
     fun speakViaCloudApi(
         context: Context,
@@ -202,18 +245,32 @@ object RobotHardwareManager {
         onStart: () -> Unit = {},
         onFinished: () -> Unit = {}
     ) {
-        if (text.isBlank()) return
+        if (text.isBlank()) {
+            onFinished()
+            return
+        }
         val parts = splitNarration(text)
         if (parts.isEmpty()) {
             onFinished()
             return
         }
-        Log.i(TAG, "Requesting Cloud TTS in ${parts.size} parts")
+        val normalizedVoice = normalizeVoice(voice)
+        val clampedSpeed = clampSpeed(speed)
+        Log.i(TAG, "Requesting Cloud TTS in ${parts.size} parts voice=$normalizedVoice speed=$clampedSpeed")
 
         stopSpeaking()
         val epoch = speechEpoch
+        pendingOnFinished.set(onFinished)
         mainHandler.post { onStart() }
-        speakPart(context, parts, 0, epoch, voice, speed, onFinished)
+        speakPart(context.applicationContext, parts, 0, epoch, normalizedVoice, clampedSpeed)
+    }
+
+    private fun completeSpeech(epoch: Int) {
+        if (epoch != speechEpoch) return
+        val finished = pendingOnFinished.getAndSet(null)
+        if (finished != null) {
+            mainHandler.post { finished() }
+        }
     }
 
     private fun speakPart(
@@ -222,43 +279,43 @@ object RobotHardwareManager {
         index: Int,
         epoch: Int,
         voice: String,
-        speed: Float,
-        onFinished: () -> Unit
+        speed: Float
     ) {
         if (epoch != speechEpoch) return
         if (index >= parts.size) {
-            mainHandler.post { onFinished() }
+            completeSpeech(epoch)
             return
         }
         val part = parts[index]
-        activeTtsTask = executor.submit {
+        Log.i(TAG, "TTS part ${index + 1}/${parts.size}: ${part.take(40)}")
+        activeTtsTask = ttsExecutor.submit {
             if (epoch != speechEpoch) return@submit
             try {
-                val file = downloadTtsFile(context, part, voice, speed, epoch, index)
+                val file = downloadTtsFile(context, part, voice, speed)
                 if (epoch != speechEpoch) return@submit
-                if (file != null) {
-                    mainHandler.post {
-                        if (epoch != speechEpoch) return@post
-                        playLocalMp3File(file) {
-                            if (epoch == speechEpoch) {
-                                speakPart(context, parts, index + 1, epoch, voice, speed, onFinished)
-                            }
+                if (file != null && file.length() > 0L) {
+                    playLocalMp3File(file, epoch) {
+                        if (epoch == speechEpoch) {
+                            speakPart(context, parts, index + 1, epoch, voice, speed)
                         }
                     }
                 } else {
                     Log.w(TAG, "TTS chunk failed, fallback speak: $part")
-                    speakText(context, part)
-                    mainHandler.post {
-                        if (epoch == speechEpoch) {
-                            speakPart(context, parts, index + 1, epoch, voice, speed, onFinished)
-                        }
+                    speakTextInternal(context, part)
+                    // 本机 TTS 无完成回调：按字数估算等待，避免立刻播下一段互相打断
+                    val waitMs = (part.length * 180).coerceIn(800, 8_000).toLong()
+                    try {
+                        Thread.sleep(waitMs)
+                    } catch (_: InterruptedException) {
+                        return@submit
+                    }
+                    if (epoch == speechEpoch) {
+                        speakPart(context, parts, index + 1, epoch, voice, speed)
                     }
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Cloud API POST failed", e)
-                mainHandler.post {
-                    if (epoch == speechEpoch) onFinished()
-                }
+                completeSpeech(epoch)
             }
         }
     }
@@ -267,10 +324,14 @@ object RobotHardwareManager {
         context: Context,
         text: String,
         voice: String,
-        speed: Float,
-        epoch: Int,
-        index: Int
+        speed: Float
     ): File? {
+        val cacheFile = ttsCacheFile(context, text, voice, speed)
+        if (cacheFile.exists() && cacheFile.length() > 0L) {
+            Log.i(TAG, "TTS cache hit: ${cacheFile.name} (${cacheFile.length()} bytes)")
+            return cacheFile
+        }
+
         val url = URL("${TanqiApiConfig.BASE_URL}/api/v1/tts")
         val conn = url.openConnection() as HttpURLConnection
         if (conn is HttpsURLConnection) {
@@ -279,36 +340,109 @@ object RobotHardwareManager {
         }
         conn.requestMethod = "POST"
         conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
-        conn.setRequestProperty("Accept", "audio/mpeg, audio/wav, */*")
+        conn.setRequestProperty("Accept", "audio/mpeg, audio/*, */*")
         conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 5.1.1)")
         conn.doOutput = true
         conn.doInput = true
-        conn.connectTimeout = 6000
-        conn.readTimeout = 20000
+        conn.connectTimeout = TTS_CONNECT_TIMEOUT_MS
+        conn.readTimeout = TTS_READ_TIMEOUT_MS
         val jsonBody = JSONObject().apply {
             put("text", text)
             put("voice", voice)
-            put("speed", speed)
+            put("speed", speed.toDouble())
         }
-        conn.outputStream.use { it.write(jsonBody.toString().toByteArray(Charsets.UTF_8)) }
+        conn.outputStream.use {
+            it.write(jsonBody.toString().toByteArray(Charsets.UTF_8))
+        }
         return try {
-            if (conn.responseCode == HttpURLConnection.HTTP_OK) {
-                val tempFile = File(context.cacheDir, "tts_${epoch}_$index.mp3")
-                if (tempFile.exists()) tempFile.delete()
+            val code = conn.responseCode
+            if (code == HttpURLConnection.HTTP_OK) {
+                val contentType = conn.contentType.orEmpty()
+                val tmp = File(context.cacheDir, "tts_dl_${System.nanoTime()}.mp3")
+                if (tmp.exists()) tmp.delete()
                 conn.inputStream.use { input ->
-                    FileOutputStream(tempFile).use { output -> input.copyTo(output) }
+                    FileOutputStream(tmp).use { output -> input.copyTo(output) }
                 }
-                Log.i(TAG, "Cloud TTS part $index downloaded: ${tempFile.length()} bytes")
-                tempFile
+                if (tmp.length() <= 0L) {
+                    Log.e(TAG, "Cloud TTS empty body, contentType=$contentType")
+                    tmp.delete()
+                    return null
+                }
+                // 误把 JSON 错误当音频
+                if (contentType.contains("json", ignoreCase = true) || looksLikeJsonFile(tmp)) {
+                    val err = tmp.readText(Charsets.UTF_8).take(300)
+                    Log.e(TAG, "Cloud TTS returned JSON instead of audio: $err")
+                    tmp.delete()
+                    return null
+                }
+                try {
+                    if (cacheFile.exists()) cacheFile.delete()
+                    if (!tmp.renameTo(cacheFile)) {
+                        tmp.copyTo(cacheFile, overwrite = true)
+                        tmp.delete()
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "TTS cache write failed, using temp file", e)
+                    return tmp
+                }
+                Log.i(TAG, "Cloud TTS downloaded: ${cacheFile.length()} bytes type=$contentType")
+                cacheFile
             } else {
-                val errorText = conn.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
-                Log.e(TAG, "Cloud API Error ${conn.responseCode}: $errorText")
+                val errorText = conn.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                val detail = parseTtsErrorDetail(errorText)
+                Log.e(TAG, "Cloud TTS Error $code: $detail")
                 null
             }
         } finally {
             conn.disconnect()
         }
     }
+
+    private fun parseTtsErrorDetail(raw: String): String {
+        if (raw.isBlank()) return "(no body)"
+        return try {
+            val json = JSONObject(raw)
+            when (val detail = json.opt("detail")) {
+                is String -> detail
+                else -> raw.take(400)
+            }
+        } catch (_: Exception) {
+            raw.take(400)
+        }
+    }
+
+    private fun looksLikeJsonFile(file: File): Boolean {
+        return try {
+            file.inputStream().use { input ->
+                val buf = ByteArray(1)
+                if (input.read(buf) != 1) return false
+                val c = buf[0].toInt().toChar()
+                c == '{' || c == '['
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun ttsCacheFile(context: Context, text: String, voice: String, speed: Float): File {
+        val dir = File(context.cacheDir, "tts_cache").also { it.mkdirs() }
+        val key = "$text|$voice|${"%.2f".format(Locale.US, speed)}"
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(key.toByteArray(Charsets.UTF_8))
+            .joinToString("") { b -> "%02x".format(b.toInt() and 0xff) }
+            .take(32)
+        return File(dir, "$digest.mp3")
+    }
+
+    private fun normalizeVoice(voice: String): String {
+        return when (voice.trim().lowercase()) {
+            "", "default", "child_friendly" -> "default"
+            "teacher_female" -> "teacher_female"
+            else -> voice.trim().ifBlank { "default" }
+        }
+    }
+
+    private fun clampSpeed(speed: Float): Float = speed.coerceIn(0.5f, 2.0f)
 
     private fun splitNarration(text: String): List<String> {
         val clean = text.replace("\n", " ").replace(Regex("\\s+"), " ").trim()
@@ -317,15 +451,14 @@ object RobotHardwareManager {
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .ifEmpty { listOf(clean) }
-        val maxChars = 80
         val out = mutableListOf<String>()
         for (sentence in sentences) {
-            if (sentence.length <= maxChars) {
+            if (sentence.length <= TTS_MAX_CHUNK_CHARS) {
                 out += sentence
             } else {
                 var start = 0
                 while (start < sentence.length) {
-                    val end = (start + maxChars).coerceAtMost(sentence.length)
+                    val end = (start + TTS_MAX_CHUNK_CHARS).coerceAtMost(sentence.length)
                     out += sentence.substring(start, end)
                     start = end
                 }
@@ -334,11 +467,13 @@ object RobotHardwareManager {
         return out
     }
 
-    private fun playLocalMp3File(audioFile: File, onFinished: () -> Unit) {
+    private fun playLocalMp3File(audioFile: File, epoch: Int, onFinished: () -> Unit) {
         audioExecutor.execute {
+            if (epoch != speechEpoch) {
+                mainHandler.post { onFinished() }
+                return@execute
+            }
             try {
-                // Release previous player if any to prevent leaks and FinalizerWatchdogDaemon timeout
-                // We do this on audioExecutor to avoid blocking the main thread if the driver is hung
                 currentPlayer?.let {
                     try {
                         if (it.isPlaying) it.stop()
@@ -351,7 +486,6 @@ object RobotHardwareManager {
                 val mediaPlayer = MediaPlayer()
                 currentPlayer = mediaPlayer
 
-                // Use AudioAttributes for speech to mitigate AUDIO_OUTPUT_FLAG_FAST denied
                 mediaPlayer.setAudioAttributes(
                     AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -362,6 +496,17 @@ object RobotHardwareManager {
                 mediaPlayer.setDataSource(audioFile.absolutePath)
 
                 mediaPlayer.setOnPreparedListener { mp ->
+                    if (epoch != speechEpoch) {
+                        audioExecutor.execute {
+                            try {
+                                mp.release()
+                            } catch (_: Exception) {
+                            }
+                            if (currentPlayer == mp) currentPlayer = null
+                            mainHandler.post { onFinished() }
+                        }
+                        return@setOnPreparedListener
+                    }
                     mp.start()
                 }
 
@@ -370,7 +515,8 @@ object RobotHardwareManager {
                     audioExecutor.execute {
                         try {
                             mp.release()
-                        } catch (_: Exception) {}
+                        } catch (_: Exception) {
+                        }
                         if (currentPlayer == mp) currentPlayer = null
                         mainHandler.post { onFinished() }
                     }
@@ -381,11 +527,12 @@ object RobotHardwareManager {
                     audioExecutor.execute {
                         try {
                             mp.release()
-                        } catch (_: Exception) {}
+                        } catch (_: Exception) {
+                        }
                         if (currentPlayer == mp) currentPlayer = null
                         mainHandler.post { onFinished() }
                     }
-                    true // error handled
+                    true
                 }
 
                 mediaPlayer.prepareAsync()
@@ -395,7 +542,8 @@ object RobotHardwareManager {
                 audioExecutor.execute {
                     try {
                         mp?.release()
-                    } catch (_: Exception) {}
+                    } catch (_: Exception) {
+                    }
                     if (currentPlayer == mp) currentPlayer = null
                     mainHandler.post { onFinished() }
                 }

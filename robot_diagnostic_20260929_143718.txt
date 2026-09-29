@@ -1,0 +1,618 @@
+                Diagnostic Log - 20260929_143718
+                ===================================
+                
+--- System Status ---
+Device: D7 (DaYou)
+Android Version: 5.1.1 (SDK 22)
+Permission android.permission.RECORD_AUDIO: GRANTED
+Permission android.permission.READ_EXTERNAL_STORAGE: GRANTED
+Permission android.permission.WRITE_EXTERNAL_STORAGE: GRANTED
+Permission android.permission.READ_LOGS: DENIED
+
+                
+--- Speech Engine Status ---
+com.google.android.googlequicksearchbox: Not Found
+com.iflytek.cyber: Not Found
+com.iflytek.speechcloud: Not Found
+com.baidu.speech: Not Found
+com.aispeech.aios: Not Found
+com.rokid.glass.voice: Not Found
+com.nuance.nmsp.vde.vocon: Not Found
+
+                
+                --- Process List ---
+                USER     PID   PPID  VSIZE  RSS     WCHAN    PC        NAME
+
+                
+                --- Logcat Output ---
+                --------- beginning of main
+I/VoskAPI (23844): RemoveOrphanNodes():nnet-nnet.cc:948) Removed 0 orphan nodes.
+I/VoskAPI (23844): RemoveOrphanComponents():nnet-nnet.cc:847) Removing 0 orphan components.
+I/VoskAPI (23844): ReadDataFiles():model.cc:249) Loading i-vector extractor from /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn/ivector/final.ie
+I/VoskAPI (23844): ComputeDerivedVars():ivector-extractor.cc:183) Computing derived variables for iVector extractor
+I/RobotHardware(23844): controlHead: type=0, param=0
+D/VoicePageController(23844): ASR muted (drop frames + reset)
+I/RobotHardware(23844): Requesting Cloud TTS in 8 parts
+I/RobotHardware(23844): stopSpeaking requested
+D/VoicePageController(23844): ASR muted (drop frames + reset)
+I/VoskAPI (23844): ComputeDerivedVars():ivector-extractor.cc:204) Done.
+I/VoskAPI (23844): ReadDataFiles():model.cc:285) Loading HCL and G from /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn/graph/HCLr.fst /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn/graph/Gr.fst
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 小朋友们好，今天的机器人课程是穿越山洞。
+I/RobotHardware(23844): Requesting Legacy TTS: 小朋友们好，今天的机器人课程是穿越山洞。
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 请观察穿越山洞。
+I/RobotHardware(23844): Requesting Legacy TTS: 请观察穿越山洞。
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 它是什么样子的？
+I/RobotHardware(23844): Requesting Legacy TTS: 它是什么样子的？
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 生活中可以在哪里见到或用到它？
+I/RobotHardware(23844): Requesting Legacy TTS: 生活中可以在哪里见到或用到它？
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 今天我们会观察穿越山洞，找出它的重要部分，再用积木完成搭建。
+I/RobotHardware(23844): Requesting Legacy TTS: 今天我们会观察穿越山洞，找出它的重要部分，再用积木完成搭建。
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 你觉得搭建时最需要注意哪里？
+I/RobotHardware(23844): Requesting Legacy TTS: 你觉得搭建时最需要注意哪里？
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 先说说自己的想法。
+I/RobotHardware(23844): Requesting Legacy TTS: 先说说自己的想法。
+I/VoskAPI (23844): ReadDataFiles():model.cc:311) Loading winfo /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn/graph/phones/word_boundary.int
+I/VoicePageController(23844): Building grammar recognizer (init): ["下一页","下一张","下页","继续","后一页","上一页","上一张","上页","前一页","朗读","再讲一遍","读一下","念一下","当前页","探奇","小艾","小爱","唤醒","关闭","退出","返回","选A","选B","选C","选D","选项A","选项B","选项C","选项D","点赞","真棒","[unk]"]
+I/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:287) ["下一页", "下一张", "下页", "继续", "后一页", "上一页", "上一张", "上页", "前一页", "朗读", "再讲一遍", "读一下", "念一下", "当前页", "探奇", "小艾", "小爱", "唤醒", "关闭", "退出", "返回", "选A", "选B", "选C", "选D", "选项A", "选项B", "选项C", "选项D", "点赞", "真棒", "[unk]"]
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '下一张'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '下页'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '后一页'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '上一页'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '上一张'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '前一页'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '再讲一遍'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '念一下'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '当前页'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '探奇'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选A'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选B'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选C'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选D'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项A'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项B'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项C'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项D'
+I/VoskAPI (23844): Estimate():language_model.cc:142) Estimating language model with ngram-order=2, discount=0.5
+I/VoskAPI (23844): OutputToFst():language_model.cc:209) Created language model with 15 states and 28 arcs.
+I/VoicePageController(23844): Vosk Recognizer ready (mode=COMMAND, reason=init)
+I/RobotHardware(23844): Cloud TTS part 7 downloaded: 94207 bytes
+E/MediaPlayer(23844): Should have subtitle controller already set
+I/RobotHardware(23844): controlHand: type=4, param=0
+I/RobotHardware(23844): stopSpeaking requested
+I/RobotHardware(23844): stopSpeaking requested
+D/VoicePageController(23844): ASR unmuted
+I/VoicePageController(23844): Building grammar recognizer (extraPhrases): ["下一页","下一张","下页","继续","后一页","上一页","上一张","上页","前一页","朗读","再讲一遍","读一下","念一下","当前页","探奇","小艾","小爱","唤醒","关闭","退出","返回","选A","选B","选C","选D","选项A","选项B","选项C","选项D","点赞","真棒","[unk]"]
+D/VoicePageController(23844): ASR muted (drop frames + reset)
+I/RobotHardware(23844): Requesting Cloud TTS in 9 parts
+I/RobotHardware(23844): stopSpeaking requested
+I/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:287) ["下一页", "下一张", "下页", "继续", "后一页", "上一页", "上一张", "上页", "前一页", "朗读", "再讲一遍", "读一下", "念一下", "当前页", "探奇", "小艾", "小爱", "唤醒", "关闭", "退出", "返回", "选A", "选B", "选C", "选D", "选项A", "选项B", "选项C", "选项D", "点赞", "真棒", "[unk]"]
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '下一张'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '下页'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '后一页'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '上一页'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '上一张'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '前一页'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '再讲一遍'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '念一下'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '当前页'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '探奇'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选A'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选B'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选C'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选D'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项A'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项B'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项C'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项D'
+I/VoskAPI (23844): Estimate():language_model.cc:142) Estimating language model with ngram-order=2, discount=0.5
+I/VoskAPI (23844): OutputToFst():language_model.cc:209) Created language model with 15 states and 28 arcs.
+I/VoicePageController(23844): Vosk Recognizer ready (mode=COMMAND, reason=extraPhrases)
+D/VoicePageController(23844): ASR muted (drop frames + reset)
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 请看零件图，一类一类地寻找。
+I/RobotHardware(23844): Requesting Legacy TTS: 请看零件图，一类一类地寻找。
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 相同的零件放在一起，数量请老师帮助核对。
+I/RobotHardware(23844): Requesting Legacy TTS: 相同的零件放在一起，数量请老师帮助核对。
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 注意比较零件的长短、形状和连接孔。
+I/RobotHardware(23844): Requesting Legacy TTS: 注意比较零件的长短、形状和连接孔。
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 拿不准时，举手请老师帮助。
+I/RobotHardware(23844): Requesting Legacy TTS: 拿不准时，举手请老师帮助。
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 请再检查一遍。
+I/RobotHardware(23844): Requesting Legacy TTS: 请再检查一遍。
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 找齐以后把宝箱放好，眼睛看向前面。
+I/RobotHardware(23844): Requesting Legacy TTS: 找齐以后把宝箱放好，眼睛看向前面。
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 接下来观看穿越山洞的完整搭建视频。
+I/RobotHardware(23844): Requesting Legacy TTS: 接下来观看穿越山洞的完整搭建视频。
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 视频播放时不能暂停，请先看清连接位置，再跟着尝试。
+I/RobotHardware(23844): Requesting Legacy TTS: 视频播放时不能暂停，请先看清连接位置，再跟着尝试。
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 没跟上的步骤不用着急，视频结束后会留出搭建时间，老师也会巡回帮助。
+I/RobotHardware(23844): Requesting Legacy TTS: 没跟上的步骤不用着急，视频结束后会留出搭建时间，老师也会巡回帮助。
+D/VoicePageController(23844): ASR unmuted
+I/RobotHardware(23844): controlHand: type=4, param=0
+D/ViewRootImpl(23844): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1156 sim=#20 ty=1 fl=#8d810180 fmt=-3 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@1a78c7e5}
+I/RobotHardware(23844): stopSpeaking requested
+D/VoicePageController(23844): ASR unmuted
+I/VoicePageController(23844): Building grammar recognizer (extraPhrases): ["下一页","下一张","下页","继续","后一页","上一页","上一张","上页","前一页","朗读","再讲一遍","读一下","念一下","当前页","探奇","小艾","小爱","唤醒","关闭","退出","返回","选A","选B","选C","选D","选项A","选项B","选项C","选项D","点赞","真棒","[unk]"]
+D/VoicePageController(23844): ASR muted (drop frames + reset)
+I/RobotHardware(23844): Requesting Cloud TTS in 1 parts
+I/RobotHardware(23844): stopSpeaking requested
+I/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:287) ["下一页", "下一张", "下页", "继续", "后一页", "上一页", "上一张", "上页", "前一页", "朗读", "再讲一遍", "读一下", "念一下", "当前页", "探奇", "小艾", "小爱", "唤醒", "关闭", "退出", "返回", "选A", "选B", "选C", "选D", "选项A", "选项B", "选项C", "选项D", "点赞", "真棒", "[unk]"]
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '下一张'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '下页'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '后一页'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '上一页'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '上一张'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '前一页'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '再讲一遍'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '念一下'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '当前页'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '探奇'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选A'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选B'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选C'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选D'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项A'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项B'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项C'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项D'
+I/VoskAPI (23844): Estimate():language_model.cc:142) Estimating language model with ngram-order=2, discount=0.5
+I/VoskAPI (23844): OutputToFst():language_model.cc:209) Created language model with 15 states and 28 arcs.
+I/VoicePageController(23844): Vosk Recognizer ready (mode=COMMAND, reason=extraPhrases)
+D/MediaPlayer(23844): Couldn't open file on client side, trying server side
+D/VoicePageController(23844): ASR muted (drop frames + reset)
+D/MediaPlayer(23844): getMetadata
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 请看大屏幕，我们一起学习穿越山洞。
+I/RobotHardware(23844): Requesting Legacy TTS: 请看大屏幕，我们一起学习穿越山洞。
+W/MediaPlayer(23844): info/warning (3, 0)
+D/ViewRootImpl(23844): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1156 sim=#20 ty=1 fl=#8d810180 fmt=-3 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@1a78c7e5}
+D/VoicePageController(23844): ASR unmuted
+I/RobotHardware(23844): controlHand: type=4, param=0
+D/ViewRootImpl(23844): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1156 sim=#20 ty=1 fl=#8d810180 fmt=-3 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@1a78c7e5}
+I/VoicePageController(23844): Building grammar recognizer (extraPhrases): ["下一页","下一张","下页","继续","后一页","上一页","上一张","上页","前一页","朗读","再讲一遍","读一下","念一下","当前页","探奇","小艾","小爱","唤醒","关闭","退出","返回","选A","选B","选C","选D","选项A","选项B","选项C","选项D","点赞","真棒","[unk]"]
+I/RobotHardware(23844): stopSpeaking requested
+D/VoicePageController(23844): ASR unmuted
+D/VoicePageController(23844): ASR muted (drop frames + reset)
+I/RobotHardware(23844): Requesting Cloud TTS in 7 parts
+I/RobotHardware(23844): stopSpeaking requested
+I/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:287) ["下一页", "下一张", "下页", "继续", "后一页", "上一页", "上一张", "上页", "前一页", "朗读", "再讲一遍", "读一下", "念一下", "当前页", "探奇", "小艾", "小爱", "唤醒", "关闭", "退出", "返回", "选A", "选B", "选C", "选D", "选项A", "选项B", "选项C", "选项D", "点赞", "真棒", "[unk]"]
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '下一张'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '下页'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '后一页'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '上一页'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '上一张'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '前一页'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '再讲一遍'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '念一下'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '当前页'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '探奇'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选A'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选B'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选C'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选D'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项A'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项B'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项C'
+W/VoskAPI (23844): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项D'
+I/VoskAPI (23844): Estimate():language_model.cc:142) Estimating language model with ngram-order=2, discount=0.5
+I/VoskAPI (23844): OutputToFst():language_model.cc:209) Created language model with 15 states and 28 arcs.
+I/VoicePageController(23844): Vosk Recognizer ready (mode=COMMAND, reason=extraPhrases)
+D/VoicePageController(23844): ASR muted (drop frames + reset)
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 视频看完了，现在请继续完成穿越山洞。
+I/RobotHardware(23844): Requesting Legacy TTS: 视频看完了，现在请继续完成穿越山洞。
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 重点检查平面互锁。
+I/RobotHardware(23844): Requesting Legacy TTS: 重点检查平面互锁。
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 已经完成的小朋友，请轻轻检查有没有松动的零件。
+I/RobotHardware(23844): Requesting Legacy TTS: 已经完成的小朋友，请轻轻检查有没有松动的零件。
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 请和老师一起检查作品。
+I/RobotHardware(23844): Requesting Legacy TTS: 请和老师一起检查作品。
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 操作时轻拿轻放，活动部件卡住就停手，请老师帮助。
+I/RobotHardware(23844): Requesting Legacy TTS: 操作时轻拿轻放，活动部件卡住就停手，请老师帮助。
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 看一看自己的作品，找出平面互锁。
+I/RobotHardware(23844): Requesting Legacy TTS: 看一看自己的作品，找出平面互锁。
+E/RobotHardware(23844): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(23844): TTS chunk failed, fallback speak: 可以指给旁边的小朋友看。
+I/RobotHardware(23844): Requesting Legacy TTS: 可以指给旁边的小朋友看。
+D/VoicePageController(23844): ASR unmuted
+I/RobotHardware(23844): Executing safety hardware reset...
+I/RobotHardware(23844): controlHand: type=0, param=0
+I/RobotHardware(23844): controlHead: type=0, param=0
+I/RobotHardware(23844): controlMotor: dir=0, param=0
+D/ViewRootImpl(23844): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1156 sim=#20 ty=1 fl=#8d810100 fmt=-3 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@1a78c7e5}
+D/DisplayManager(23844): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/ViewRootImpl(23844): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl(23844): 254<<<<<< BACK FROM relayoutWM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 sim=#20 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/LogManager(23844): StorageManager.getVolumes reflection failed: getVolumes []
+D/LogManager(23844): Found potential USB but cannot write: /mnt/usb_storage
+I/LogManager(23844): Final USB search found 0 paths: []
+I/LogManager(23844): Exported diagnostics to Internal Storage Root: /storage/emulated/0/robot_diagnostic_20260929_143456.txt
+I/LogManager(23844): Backup diagnostics saved to internal storage: /data/data/com.aistudio.courseplayer.abcdef/files/robot_diagnostic_20260929_143456.txt
+D/DisplayManager(23844): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/ViewRootImpl(23844): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl(23844): 274<<<<<< BACK FROM relayoutWM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 sim=#20 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl(23844): onDetachedFromWindow ungister contentObserver
+D/ViewRootImpl(23844): onDetachedFromWindow ungister contentObserver
+D/ViewRootImpl(23844): onDetachedFromWindow ungister contentObserver
+D/DisplayManager(23844): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/PhoneWindow(23844): DecorView - SCREEN_WEITH = 1024 - SCREE_HEIGHT = 768
+D/DisplayManager(23844): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+I/CourseRepo(23844): Scanning course root: /storage/emulated/0/course
+D/ViewRootImpl(23844): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1157 sim=#100 ty=1 fl=#8d810100 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@3c92f701}
+D/ViewRootImpl(23844): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1157 sim=#120 ty=1 fl=#8d810100 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@3c92f701}
+I/CourseRepo(23844): Scanning course root: /sdcard/course
+I/CourseRepo(23844): Indexed 40 courses from internal course/
+I/RobotHardware(23844): controlHead: type=0, param=0
+D/DisplayManager(23844): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/ViewRootImpl(23844): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl(23844): 238<<<<<< BACK FROM relayoutWM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 sim=#20 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+I/art     (23844): System.exit called, status: 0
+I/AndroidRuntime(23844): VM exiting with result code 0, cleanup skipped.
+I/art     (26128): Late-enabling -Xcheck:jni
+D/DisplayManager(26128): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/DisplayManager(26128): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/DisplayManager(26128): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/DisplayManager(26128): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+I/RobotHardWareHelper(26128): RobotHardWareHelper initialized with Application Context.
+D/DisplayManager(26128): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/DisplayManager(26128): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/DisplayManager(26128): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/PhoneWindow(26128): DecorView - SCREEN_WEITH = 1024 - SCREE_HEIGHT = 768
+D/LogManager(26128): StorageManager.getVolumes reflection failed: getVolumes []
+D/LogManager(26128): Found potential USB but cannot write: /mnt/usb_storage
+I/LogManager(26128): Final USB search found 0 paths: []
+I/LogManager(26128): Exported diagnostics to Internal Storage Root: /storage/emulated/0/robot_diagnostic_20260929_143621.txt
+I/LogManager(26128): Backup diagnostics saved to internal storage: /data/data/com.aistudio.courseplayer.abcdef/files/robot_diagnostic_20260929_143621.txt
+D/DisplayManager(26128): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/DisplayManager(26128): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/OpenGLRenderer(26128): Use EGL_SWAP_BEHAVIOR_PRESERVED: true
+I/CourseRepo(26128): Scanning course root: /storage/emulated/0/course
+D/ViewRootImpl(26128): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1158 sim=#100 ty=1 fl=#8d810100 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@2d5a1eac}
+I/CourseRepo(26128): Scanning course root: /sdcard/course
+E/SQLiteLog(26128): (283) recovered 78 frames from WAL file /data/data/com.aistudio.courseplayer.abcdef/databases/course_player_db-wal
+I/CourseRepo(26128): Indexed 40 courses from internal course/
+D/ViewRootImpl(26128): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1158 sim=#120 ty=1 fl=#8d810100 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@2d5a1eac}
+I/mali_so (26128): [File] : hardware/arm/maliT760/driver/product/base/src/mali_base_kbase.c; [Line] : 780; [Func] : base_context_deal_with_version_affairs_rk_ext;
+I/mali_so (26128): arm_release_ver of this mali_so is 'r6p0-02rel0', rk_so_ver is '11@0', built at '15:38:28' for 3288w, on 'Aug  2 2016'.
+I/mali_so (26128): [File] : hardware/arm/maliT760/driver/product/base/src/mali_base_kbase.c; [Line] : 807; [Func] : base_context_deal_with_version_affairs_rk_ext;
+I/mali_so (26128): mali_ver_property has been set to 'r6p0-02rel0-13-11@0', to return.
+I/OpenGLRenderer(26128): Initialized EGL, version 1.4
+D/OpenGLRenderer(26128): Enabling debug mode 0
+I/Choreographer(26128): Skipped 38 frames!  The application may be doing too much work on its main thread.
+D/DisplayManager(26128): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+W/Glide   (26128): Failed to find GeneratedAppGlideModule. You should include an annotationProcessor compile dependency on com.github.bumptech.glide:compiler in your application and a @GlideModule annotated AppGlideModule implementation or LibraryGlideModules will be silently ignored
+I/CourseSlidesPlayer(26128): Loaded 15 pages from /storage/emulated/0/course/1册/第1册第13课电话/course.json (course=第13课 电话)
+I/VoicePageController(26128): Initializing Vosk ASR Engine (mode=COMMAND)...
+W/linker  (26128): libjnidispatch.so: unused DT entry: type 0x6ffffffe arg 0x2f58
+W/linker  (26128): libjnidispatch.so: unused DT entry: type 0x6fffffff arg 0x2
+W/linker  (26128): libvosk.so: unused DT entry: type 0x6ffffef5 arg 0x3d91c
+W/linker  (26128): libvosk.so: unused DT entry: type 0x6ffffffe arg 0x3d8bc
+W/linker  (26128): libvosk.so: unused DT entry: type 0x6fffffff arg 0x3
+I/VoskAPI (26128): ReadDataFiles():model.cc:213) Decoding params beam=12 max-active=5000 lattice-beam=4
+I/VoskAPI (26128): ReadDataFiles():model.cc:216) Silence phones 1:2:3:4:5:6:7:8:9:10
+D/ViewRootImpl(26128): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1158 sim=#20 ty=1 fl=#8d810180 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@2d5a1eac}
+I/RobotHardware(26128): stopSpeaking requested
+D/VoicePageController(26128): ASR unmuted
+I/RobotHardware(26128): controlHead: type=4, param=0
+D/Robot   (26128): RobotManager
+I/RobotHardware(26128): RobotManager linked via android.hardware.RobotManager
+I/VoskAPI (26128): RemoveOrphanNodes():nnet-nnet.cc:948) Removed 0 orphan nodes.
+I/VoskAPI (26128): RemoveOrphanComponents():nnet-nnet.cc:847) Removing 0 orphan components.
+I/VoskAPI (26128): ReadDataFiles():model.cc:249) Loading i-vector extractor from /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn/ivector/final.ie
+I/VoskAPI (26128): ComputeDerivedVars():ivector-extractor.cc:183) Computing derived variables for iVector extractor
+I/RobotHardware(26128): controlHead: type=0, param=0
+D/VoicePageController(26128): ASR muted (drop frames + reset)
+I/RobotHardware(26128): Requesting Cloud TTS in 8 parts
+I/RobotHardware(26128): stopSpeaking requested
+D/VoicePageController(26128): ASR muted (drop frames + reset)
+I/VoskAPI (26128): ComputeDerivedVars():ivector-extractor.cc:204) Done.
+I/VoskAPI (26128): ReadDataFiles():model.cc:285) Loading HCL and G from /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn/graph/HCLr.fst /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn/graph/Gr.fst
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 小朋友们好，今天的机器人课程是电话。
+I/RobotHardware(26128): Requesting Legacy TTS: 小朋友们好，今天的机器人课程是电话。
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 请观察电话。
+I/RobotHardware(26128): Requesting Legacy TTS: 请观察电话。
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 它是什么样子的？
+I/RobotHardware(26128): Requesting Legacy TTS: 它是什么样子的？
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 生活中可以在哪里见到或用到它？
+I/RobotHardware(26128): Requesting Legacy TTS: 生活中可以在哪里见到或用到它？
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 今天我们会观察电话，找出它的重要部分，再用积木完成搭建。
+I/RobotHardware(26128): Requesting Legacy TTS: 今天我们会观察电话，找出它的重要部分，再用积木完成搭建。
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 你觉得搭建时最需要注意哪里？
+I/RobotHardware(26128): Requesting Legacy TTS: 你觉得搭建时最需要注意哪里？
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 先说说自己的想法。
+I/RobotHardware(26128): Requesting Legacy TTS: 先说说自己的想法。
+I/VoskAPI (26128): ReadDataFiles():model.cc:311) Loading winfo /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn/graph/phones/word_boundary.int
+I/VoicePageController(26128): Building grammar recognizer (init): ["下一页","下一张","下页","继续","后一页","上一页","上一张","上页","前一页","朗读","再讲一遍","读一下","念一下","当前页","探奇","小艾","小爱","唤醒","关闭","退出","返回","选A","选B","选C","选D","选项A","选项B","选项C","选项D","点赞","真棒","[unk]"]
+I/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:287) ["下一页", "下一张", "下页", "继续", "后一页", "上一页", "上一张", "上页", "前一页", "朗读", "再讲一遍", "读一下", "念一下", "当前页", "探奇", "小艾", "小爱", "唤醒", "关闭", "退出", "返回", "选A", "选B", "选C", "选D", "选项A", "选项B", "选项C", "选项D", "点赞", "真棒", "[unk]"]
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '下一张'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '下页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '后一页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '上一页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '上一张'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '前一页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '再讲一遍'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '念一下'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '当前页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '探奇'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选A'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选B'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选C'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选D'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项A'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项B'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项C'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项D'
+I/VoskAPI (26128): Estimate():language_model.cc:142) Estimating language model with ngram-order=2, discount=0.5
+I/VoskAPI (26128): OutputToFst():language_model.cc:209) Created language model with 15 states and 28 arcs.
+I/VoicePageController(26128): Vosk Recognizer ready (mode=COMMAND, reason=init)
+I/RobotHardware(26128): Cloud TTS part 7 downloaded: 94207 bytes
+E/MediaPlayer(26128): Should have subtitle controller already set
+I/RobotHardware(26128): TTS local playback completed.
+D/VoicePageController(26128): ASR unmuted
+D/ViewRootImpl(26128): 1024<<<<<< BACK FROM relayoutnull
+I/RobotHardware(26128): Executing safety hardware reset...
+I/RobotHardware(26128): controlHand: type=0, param=0
+I/RobotHardware(26128): controlHead: type=0, param=0
+I/RobotHardware(26128): controlMotor: dir=0, param=0
+D/ViewRootImpl(26128): onDetachedFromWindow ungister contentObserver
+D/DisplayManager(26128): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/PhoneWindow(26128): DecorView - SCREEN_WEITH = 1024 - SCREE_HEIGHT = 768
+D/DisplayManager(26128): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+I/CourseRepo(26128): Scanning course root: /storage/emulated/0/course
+D/ViewRootImpl(26128): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1159 sim=#100 ty=1 fl=#8d810100 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@d43d901}
+D/ViewRootImpl(26128): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1159 sim=#120 ty=1 fl=#8d810100 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@d43d901}
+I/CourseRepo(26128): Scanning course root: /sdcard/course
+I/CourseRepo(26128): Indexed 40 courses from internal course/
+I/CourseSlidesPlayer(26128): Loaded 17 pages from /sdcard/course/1册/第1册第11课蒸汽船/course.json (course=第11课 蒸汽船)
+I/VoicePageController(26128): Initializing Vosk ASR Engine (mode=COMMAND)...
+I/VoskAPI (26128): ReadDataFiles():model.cc:213) Decoding params beam=12 max-active=5000 lattice-beam=4
+I/VoskAPI (26128): ReadDataFiles():model.cc:216) Silence phones 1:2:3:4:5:6:7:8:9:10
+D/ViewRootImpl(26128): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1159 sim=#20 ty=1 fl=#8d810180 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@d43d901}
+I/RobotHardware(26128): stopSpeaking requested
+D/VoicePageController(26128): ASR unmuted
+I/RobotHardware(26128): controlHead: type=4, param=0
+I/VoskAPI (26128): RemoveOrphanNodes():nnet-nnet.cc:948) Removed 0 orphan nodes.
+I/VoskAPI (26128): RemoveOrphanComponents():nnet-nnet.cc:847) Removing 0 orphan components.
+I/VoskAPI (26128): ReadDataFiles():model.cc:249) Loading i-vector extractor from /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn/ivector/final.ie
+I/VoskAPI (26128): ComputeDerivedVars():ivector-extractor.cc:183) Computing derived variables for iVector extractor
+I/RobotHardware(26128): controlHead: type=0, param=0
+D/VoicePageController(26128): ASR muted (drop frames + reset)
+I/RobotHardware(26128): Requesting Cloud TTS in 8 parts
+I/RobotHardware(26128): stopSpeaking requested
+D/VoicePageController(26128): ASR muted (drop frames + reset)
+I/VoskAPI (26128): ComputeDerivedVars():ivector-extractor.cc:204) Done.
+I/VoskAPI (26128): ReadDataFiles():model.cc:285) Loading HCL and G from /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn/graph/HCLr.fst /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn/graph/Gr.fst
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 小朋友们好，今天的机器人课程是蒸汽船。
+I/RobotHardware(26128): Requesting Legacy TTS: 小朋友们好，今天的机器人课程是蒸汽船。
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 请观察蒸汽船。
+I/RobotHardware(26128): Requesting Legacy TTS: 请观察蒸汽船。
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 它由哪些部分组成？
+I/RobotHardware(26128): Requesting Legacy TTS: 它由哪些部分组成？
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 哪些部分能帮助它移动？
+I/RobotHardware(26128): Requesting Legacy TTS: 哪些部分能帮助它移动？
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 今天我们会观察蒸汽船，找出它的重要部分，再用积木完成搭建。
+I/RobotHardware(26128): Requesting Legacy TTS: 今天我们会观察蒸汽船，找出它的重要部分，再用积木完成搭建。
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 你觉得搭建时最需要注意哪里？
+I/RobotHardware(26128): Requesting Legacy TTS: 你觉得搭建时最需要注意哪里？
+I/VoskAPI (26128): ReadDataFiles():model.cc:311) Loading winfo /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn/graph/phones/word_boundary.int
+I/VoicePageController(26128): Building grammar recognizer (init): ["下一页","下一张","下页","继续","后一页","上一页","上一张","上页","前一页","朗读","再讲一遍","读一下","念一下","当前页","探奇","小艾","小爱","唤醒","关闭","退出","返回","选A","选B","选C","选D","选项A","选项B","选项C","选项D","点赞","真棒","[unk]"]
+I/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:287) ["下一页", "下一张", "下页", "继续", "后一页", "上一页", "上一张", "上页", "前一页", "朗读", "再讲一遍", "读一下", "念一下", "当前页", "探奇", "小艾", "小爱", "唤醒", "关闭", "退出", "返回", "选A", "选B", "选C", "选D", "选项A", "选项B", "选项C", "选项D", "点赞", "真棒", "[unk]"]
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '下一张'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '下页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '后一页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '上一页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '上一张'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '前一页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '再讲一遍'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '念一下'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '当前页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '探奇'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选A'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选B'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选C'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选D'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项A'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项B'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项C'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项D'
+I/VoskAPI (26128): Estimate():language_model.cc:142) Estimating language model with ngram-order=2, discount=0.5
+I/VoskAPI (26128): OutputToFst():language_model.cc:209) Created language model with 15 states and 28 arcs.
+I/VoicePageController(26128): Vosk Recognizer ready (mode=COMMAND, reason=init)
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 先说说自己的想法。
+I/RobotHardware(26128): Requesting Legacy TTS: 先说说自己的想法。
+I/art     (26128): Background partial concurrent mark sweep GC freed 15435(828KB) AllocSpace objects, 6(192KB) LOS objects, 40% free, 19MB/31MB, paused 1.062ms total 118.037ms
+I/RobotHardware(26128): Cloud TTS part 7 downloaded: 94207 bytes
+E/MediaPlayer(26128): Should have subtitle controller already set
+I/RobotHardware(26128): TTS local playback completed.
+D/VoicePageController(26128): ASR unmuted
+I/RobotHardware(26128): controlHand: type=4, param=0
+I/RobotHardware(26128): stopSpeaking requested
+D/VoicePageController(26128): ASR unmuted
+I/VoicePageController(26128): Building grammar recognizer (extraPhrases): ["下一页","下一张","下页","继续","后一页","上一页","上一张","上页","前一页","朗读","再讲一遍","读一下","念一下","当前页","探奇","小艾","小爱","唤醒","关闭","退出","返回","选A","选B","选C","选D","选项A","选项B","选项C","选项D","点赞","真棒","[unk]"]
+D/VoicePageController(26128): ASR muted (drop frames + reset)
+I/RobotHardware(26128): Requesting Cloud TTS in 9 parts
+I/RobotHardware(26128): stopSpeaking requested
+I/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:287) ["下一页", "下一张", "下页", "继续", "后一页", "上一页", "上一张", "上页", "前一页", "朗读", "再讲一遍", "读一下", "念一下", "当前页", "探奇", "小艾", "小爱", "唤醒", "关闭", "退出", "返回", "选A", "选B", "选C", "选D", "选项A", "选项B", "选项C", "选项D", "点赞", "真棒", "[unk]"]
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '下一张'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '下页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '后一页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '上一页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '上一张'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '前一页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '再讲一遍'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '念一下'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '当前页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '探奇'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选A'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选B'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选C'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选D'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项A'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项B'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项C'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项D'
+I/VoskAPI (26128): Estimate():language_model.cc:142) Estimating language model with ngram-order=2, discount=0.5
+I/VoskAPI (26128): OutputToFst():language_model.cc:209) Created language model with 15 states and 28 arcs.
+I/VoicePageController(26128): Vosk Recognizer ready (mode=COMMAND, reason=extraPhrases)
+D/VoicePageController(26128): ASR muted (drop frames + reset)
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 请看零件图，一类一类地寻找。
+I/RobotHardware(26128): Requesting Legacy TTS: 请看零件图，一类一类地寻找。
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 相同的零件放在一起，数量请老师帮助核对。
+I/RobotHardware(26128): Requesting Legacy TTS: 相同的零件放在一起，数量请老师帮助核对。
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 注意比较零件的长短、形状和连接孔。
+I/RobotHardware(26128): Requesting Legacy TTS: 注意比较零件的长短、形状和连接孔。
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 拿不准时，举手请老师帮助。
+I/RobotHardware(26128): Requesting Legacy TTS: 拿不准时，举手请老师帮助。
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 请再检查一遍。
+I/RobotHardware(26128): Requesting Legacy TTS: 请再检查一遍。
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 找齐以后把宝箱放好，眼睛看向前面。
+I/RobotHardware(26128): Requesting Legacy TTS: 找齐以后把宝箱放好，眼睛看向前面。
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 接下来观看蒸汽船的完整搭建视频。
+I/RobotHardware(26128): Requesting Legacy TTS: 接下来观看蒸汽船的完整搭建视频。
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 视频播放时不能暂停，请先看清连接位置，再跟着尝试。
+I/RobotHardware(26128): Requesting Legacy TTS: 视频播放时不能暂停，请先看清连接位置，再跟着尝试。
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 没跟上的步骤不用着急，视频结束后会留出搭建时间，老师也会巡回帮助。
+I/RobotHardware(26128): Requesting Legacy TTS: 没跟上的步骤不用着急，视频结束后会留出搭建时间，老师也会巡回帮助。
+D/VoicePageController(26128): ASR unmuted
+I/RobotHardware(26128): controlHand: type=4, param=0
+D/ViewRootImpl(26128): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1159 sim=#20 ty=1 fl=#8d810180 fmt=-3 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@d43d901}
+I/RobotHardware(26128): stopSpeaking requested
+D/VoicePageController(26128): ASR unmuted
+I/VoicePageController(26128): Building grammar recognizer (extraPhrases): ["下一页","下一张","下页","继续","后一页","上一页","上一张","上页","前一页","朗读","再讲一遍","读一下","念一下","当前页","探奇","小艾","小爱","唤醒","关闭","退出","返回","选A","选B","选C","选D","选项A","选项B","选项C","选项D","点赞","真棒","[unk]"]
+D/VoicePageController(26128): ASR muted (drop frames + reset)
+I/RobotHardware(26128): Requesting Cloud TTS in 1 parts
+I/RobotHardware(26128): stopSpeaking requested
+I/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:287) ["下一页", "下一张", "下页", "继续", "后一页", "上一页", "上一张", "上页", "前一页", "朗读", "再讲一遍", "读一下", "念一下", "当前页", "探奇", "小艾", "小爱", "唤醒", "关闭", "退出", "返回", "选A", "选B", "选C", "选D", "选项A", "选项B", "选项C", "选项D", "点赞", "真棒", "[unk]"]
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '下一张'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '下页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '后一页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '上一页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '上一张'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '前一页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '再讲一遍'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '念一下'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '当前页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '探奇'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选A'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选B'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选C'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选D'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项A'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项B'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项C'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项D'
+I/VoskAPI (26128): Estimate():language_model.cc:142) Estimating language model with ngram-order=2, discount=0.5
+I/VoskAPI (26128): OutputToFst():language_model.cc:209) Created language model with 15 states and 28 arcs.
+I/VoicePageController(26128): Vosk Recognizer ready (mode=COMMAND, reason=extraPhrases)
+D/MediaPlayer(26128): Couldn't open file on client side, trying server side
+D/VoicePageController(26128): ASR muted (drop frames + reset)
+D/MediaPlayer(26128): getMetadata
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 请看大屏幕，我们一起学习蒸汽船。
+I/RobotHardware(26128): Requesting Legacy TTS: 请看大屏幕，我们一起学习蒸汽船。
+W/MediaPlayer(26128): info/warning (3, 0)
+D/ViewRootImpl(26128): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1159 sim=#20 ty=1 fl=#8d810180 fmt=-3 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@d43d901}
+D/VoicePageController(26128): ASR unmuted
+D/ViewRootImpl(26128): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1159 sim=#20 ty=1 fl=#8d810180 fmt=-3 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@d43d901}
+D/ViewRootImpl(26128): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1159 sim=#20 ty=1 fl=#8d810180 fmt=-3 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@d43d901}
+D/ViewRootImpl(26128): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1159 sim=#20 ty=1 fl=#8d810180 fmt=-3 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@d43d901}
+D/ViewRootImpl(26128): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1159 sim=#20 ty=1 fl=#8d810180 fmt=-3 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@d43d901}
+D/ViewRootImpl(26128): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1159 sim=#20 ty=1 fl=#8d810180 fmt=-3 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@d43d901}
+D/ViewRootImpl(26128): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1159 sim=#20 ty=1 fl=#8d810180 fmt=-3 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@d43d901}
+I/RobotHardware(26128): controlHand: type=4, param=0
+D/ViewRootImpl(26128): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1159 sim=#20 ty=1 fl=#8d810180 fmt=-3 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@d43d901}
+I/RobotHardware(26128): stopSpeaking requested
+I/VoicePageController(26128): Building grammar recognizer (extraPhrases): ["下一页","下一张","下页","继续","后一页","上一页","上一张","上页","前一页","朗读","再讲一遍","读一下","念一下","当前页","探奇","小艾","小爱","唤醒","关闭","退出","返回","选A","选B","选C","选D","选项A","选项B","选项C","选项D","点赞","真棒","[unk]"]
+D/VoicePageController(26128): ASR unmuted
+D/VoicePageController(26128): ASR muted (drop frames + reset)
+I/RobotHardware(26128): Requesting Cloud TTS in 7 parts
+I/RobotHardware(26128): stopSpeaking requested
+I/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:287) ["下一页", "下一张", "下页", "继续", "后一页", "上一页", "上一张", "上页", "前一页", "朗读", "再讲一遍", "读一下", "念一下", "当前页", "探奇", "小艾", "小爱", "唤醒", "关闭", "退出", "返回", "选A", "选B", "选C", "选D", "选项A", "选项B", "选项C", "选项D", "点赞", "真棒", "[unk]"]
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '下一张'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '下页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '后一页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '上一页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '上一张'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '前一页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '再讲一遍'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '念一下'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '当前页'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '探奇'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选A'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选B'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选C'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选D'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项A'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项B'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项C'
+W/VoskAPI (26128): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项D'
+I/VoskAPI (26128): Estimate():language_model.cc:142) Estimating language model with ngram-order=2, discount=0.5
+I/VoskAPI (26128): OutputToFst():language_model.cc:209) Created language model with 15 states and 28 arcs.
+I/VoicePageController(26128): Vosk Recognizer ready (mode=COMMAND, reason=extraPhrases)
+D/VoicePageController(26128): ASR muted (drop frames + reset)
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 视频看完了，现在请继续完成蒸汽船。
+I/RobotHardware(26128): Requesting Legacy TTS: 视频看完了，现在请继续完成蒸汽船。
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 重点检查平面互锁。
+I/RobotHardware(26128): Requesting Legacy TTS: 重点检查平面互锁。
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 已经完成的小朋友，请轻轻检查有没有松动的零件。
+I/RobotHardware(26128): Requesting Legacy TTS: 已经完成的小朋友，请轻轻检查有没有松动的零件。
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 请和老师一起检查作品。
+I/RobotHardware(26128): Requesting Legacy TTS: 请和老师一起检查作品。
+E/RobotHardware(26128): Cloud API Error 500: {"detail":"TTS generation returned empty audio"}
+W/RobotHardware(26128): TTS chunk failed, fallback speak: 作品在桌面上轻轻操作，不推向同伴，也不要伸到桌边。
+I/RobotHardware(26128): Requesting Legacy TTS: 作品在桌面上轻轻操作，不推向同伴，也不要伸到桌边。
+I/RobotHardware(26128): stopSpeaking requested
+I/RobotHardware(26128): Executing safety hardware reset...
+I/RobotHardware(26128): controlHand: type=0, param=0
+I/RobotHardware(26128): controlHead: type=0, param=0
+I/RobotHardware(26128): controlMotor: dir=0, param=0
+D/ViewRootImpl(26128): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=1159 sim=#20 ty=1 fl=#8d810100 fmt=-3 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@d43d901}
+D/DisplayManager(26128): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/ViewRootImpl(26128): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
