@@ -72,7 +72,7 @@ fun SettingsScreen(
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "External U-Disk OTG 存储检测",
+                        text = "内部存储课件",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF1D192B)
@@ -82,7 +82,7 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "系统将自动扫描以下 Mount 路径:",
+                    text = "扫描内部存储 course 下的 1册、3册、5册、7册：",
                     fontSize = 12.sp,
                     color = Color(0xFF49454F)
                 )
@@ -90,10 +90,8 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(6.dp))
 
                 val storagePaths = listOf(
-                    "/mnt/usb_storage/USB_DISK2/udisk0",
-                    "/mnt/usb_storage",
-                    "/storage/udisk0",
-                    "/storage/usbotg"
+                    "/sdcard/course",
+                    "/storage/emulated/0/course"
                 )
 
                 storagePaths.forEach { path ->
@@ -110,7 +108,7 @@ fun SettingsScreen(
                 Button(
                     onClick = {
                         onRescanUsb()
-                        Toast.makeText(context, "正在重新扫描 U-Disk 课件...", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "正在重新扫描内部存储课件...", Toast.LENGTH_SHORT).show()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6750A4)),
                     shape = RoundedCornerShape(16.dp),
@@ -118,7 +116,7 @@ fun SettingsScreen(
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("重新扫描 U-Disk 课件", fontWeight = FontWeight.Bold)
+                    Text("重新扫描课件", fontWeight = FontWeight.Bold)
                 }
             }
         }

@@ -40,7 +40,7 @@ fun BentoHomeScreen(viewModel: CourseViewModel) {
 
     LaunchedEffect(isUsbConnected) {
         if (isUsbConnected) {
-            snackbarHostState.showSnackbar("检测到U盘已连接，课程资源已自动更新")
+            snackbarHostState.showSnackbar("已从内部存储 course 文件夹加载课件")
         }
     }
 

@@ -32,6 +32,7 @@ object RobotHardwareManager {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var currentPlayer: MediaPlayer? = null
     private var activeTtsTask: java.util.concurrent.Future<*>? = null
+    @Volatile private var speechEpoch = 0
     
     private var robotManagerInstance: Any? = null
     private var robotManagerClass: Class<*>? = null
@@ -78,6 +79,7 @@ object RobotHardwareManager {
 
     fun stopSpeaking() {
         Log.i(TAG, "stopSpeaking requested")
+        speechEpoch++
         activeTtsTask?.cancel(true)
         audioExecutor.execute {
             try {
@@ -193,81 +195,143 @@ object RobotHardwareManager {
      * Prevents URL length limits and MediaPlayer -1003 errors on Android 5.1.1.
      */
     fun speakViaCloudApi(
-        context: Context, 
-        text: String, 
+        context: Context,
+        text: String,
         voice: String = "default",
         speed: Float = 1.0f,
-        onStart: () -> Unit = {}, 
+        onStart: () -> Unit = {},
         onFinished: () -> Unit = {}
     ) {
         if (text.isBlank()) return
-        val cleanText = text.replace("\n", " ").trim()
-        Log.i(TAG, "Requesting Cloud TTS (POST): $cleanText")
+        val parts = splitNarration(text)
+        if (parts.isEmpty()) {
+            onFinished()
+            return
+        }
+        Log.i(TAG, "Requesting Cloud TTS in ${parts.size} parts")
 
-        // 1. Cancel previous pending or running network task to prevent queue accumulation
-        activeTtsTask?.cancel(true)
-
-        // 2. Stop current playing audio immediately to provide zero-latency cutoff feedback
         stopSpeaking()
+        val epoch = speechEpoch
+        mainHandler.post { onStart() }
+        speakPart(context, parts, 0, epoch, voice, speed, onFinished)
+    }
 
+    private fun speakPart(
+        context: Context,
+        parts: List<String>,
+        index: Int,
+        epoch: Int,
+        voice: String,
+        speed: Float,
+        onFinished: () -> Unit
+    ) {
+        if (epoch != speechEpoch) return
+        if (index >= parts.size) {
+            mainHandler.post { onFinished() }
+            return
+        }
+        val part = parts[index]
         activeTtsTask = executor.submit {
+            if (epoch != speechEpoch) return@submit
             try {
-                mainHandler.post { onStart() }
-                
-                val url = URL("${TanqiApiConfig.BASE_URL}/api/v1/tts")
-                val conn = url.openConnection() as HttpURLConnection
-
-                // HTTPS 时才做证书绕过（Android 5.1.1 兼容）；当前阿里云为 HTTP
-                if (conn is HttpsURLConnection) {
-                    conn.sslSocketFactory = getUnsafeSslSocketFactory()
-                    conn.hostnameVerifier = HostnameVerifier { _, _ -> true }
-                }
-
-                conn.requestMethod = "POST"
-                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
-                conn.setRequestProperty("Accept", "audio/mpeg, audio/wav, */*")
-                conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 5.1.1)")
-                conn.doOutput = true
-                conn.doInput = true
-                conn.connectTimeout = 6000
-                conn.readTimeout = 12000
-
-                val jsonBody = JSONObject().apply {
-                    put("text", cleanText)
-                    put("voice", voice)
-                    put("speed", speed)
-                }
-
-                conn.outputStream.use { it.write(jsonBody.toString().toByteArray(Charsets.UTF_8)) }
-
-                if (conn.responseCode == HttpURLConnection.HTTP_OK) {
-                    val tempFile = File(context.cacheDir, "tts_cache.mp3")
-                    if (tempFile.exists()) tempFile.delete()
-
-                    conn.inputStream.use { input ->
-                        FileOutputStream(tempFile).use { output ->
-                            input.copyTo(output)
+                val file = downloadTtsFile(context, part, voice, speed, epoch, index)
+                if (epoch != speechEpoch) return@submit
+                if (file != null) {
+                    mainHandler.post {
+                        if (epoch != speechEpoch) return@post
+                        playLocalMp3File(file) {
+                            if (epoch == speechEpoch) {
+                                speakPart(context, parts, index + 1, epoch, voice, speed, onFinished)
+                            }
                         }
                     }
-                    
-                    Log.i(TAG, "Cloud TTS Downloaded: ${tempFile.length()} bytes.")
-
-                    mainHandler.post {
-                        playLocalMp3File(tempFile, onFinished)
-                    }
                 } else {
-                    val errorText = conn.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
-                    Log.e(TAG, "Cloud API Error ${conn.responseCode}: $errorText")
-                    mainHandler.post { onFinished() }
-                    speakText(context, text) // Final fallback
+                    Log.w(TAG, "TTS chunk failed, fallback speak: $part")
+                    speakText(context, part)
+                    mainHandler.post {
+                        if (epoch == speechEpoch) {
+                            speakPart(context, parts, index + 1, epoch, voice, speed, onFinished)
+                        }
+                    }
                 }
-                conn.disconnect()
             } catch (e: Exception) {
                 Log.e(TAG, "Cloud API POST failed", e)
-                mainHandler.post { onFinished() }
-                speakText(context, text)
+                mainHandler.post {
+                    if (epoch == speechEpoch) onFinished()
+                }
             }
         }
+    }
+
+    private fun downloadTtsFile(
+        context: Context,
+        text: String,
+        voice: String,
+        speed: Float,
+        epoch: Int,
+        index: Int
+    ): File? {
+        val url = URL("${TanqiApiConfig.BASE_URL}/api/v1/tts")
+        val conn = url.openConnection() as HttpURLConnection
+        if (conn is HttpsURLConnection) {
+            conn.sslSocketFactory = getUnsafeSslSocketFactory()
+            conn.hostnameVerifier = HostnameVerifier { _, _ -> true }
+        }
+        conn.requestMethod = "POST"
+        conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+        conn.setRequestProperty("Accept", "audio/mpeg, audio/wav, */*")
+        conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 5.1.1)")
+        conn.doOutput = true
+        conn.doInput = true
+        conn.connectTimeout = 6000
+        conn.readTimeout = 20000
+        val jsonBody = JSONObject().apply {
+            put("text", text)
+            put("voice", voice)
+            put("speed", speed)
+        }
+        conn.outputStream.use { it.write(jsonBody.toString().toByteArray(Charsets.UTF_8)) }
+        return try {
+            if (conn.responseCode == HttpURLConnection.HTTP_OK) {
+                val tempFile = File(context.cacheDir, "tts_${epoch}_$index.mp3")
+                if (tempFile.exists()) tempFile.delete()
+                conn.inputStream.use { input ->
+                    FileOutputStream(tempFile).use { output -> input.copyTo(output) }
+                }
+                Log.i(TAG, "Cloud TTS part $index downloaded: ${tempFile.length()} bytes")
+                tempFile
+            } else {
+                val errorText = conn.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
+                Log.e(TAG, "Cloud API Error ${conn.responseCode}: $errorText")
+                null
+            }
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun splitNarration(text: String): List<String> {
+        val clean = text.replace("\n", " ").replace(Regex("\\s+"), " ").trim()
+        if (clean.isEmpty()) return emptyList()
+        val sentences = clean.split(Regex("(?<=[。！？!?；;])"))
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .ifEmpty { listOf(clean) }
+        val maxChars = 80
+        val out = mutableListOf<String>()
+        for (sentence in sentences) {
+            if (sentence.length <= maxChars) {
+                out += sentence
+            } else {
+                var start = 0
+                while (start < sentence.length) {
+                    val end = (start + maxChars).coerceAtMost(sentence.length)
+                    out += sentence.substring(start, end)
+                    start = end
+                }
+            }
+        }
+        return out
     }
 
     private fun playLocalMp3File(audioFile: File, onFinished: () -> Unit) {

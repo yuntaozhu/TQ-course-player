@@ -5,6 +5,8 @@ import android.view.WindowManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,6 +16,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -107,6 +111,8 @@ fun CourseSlidesPlayer(
     var isTimerActive by remember { mutableStateOf(false) }
     var isTimerPausedByTeacher by remember { mutableStateOf(false) }
     var pendingVideoAutoAdvance by remember { mutableStateOf(false) }
+    var videoPaused by remember { mutableStateOf(false) }
+    val narrationScroll = rememberScrollState()
 
     val currentPage = pages.getOrElse(currentPageIndex) { pages.first() }
 
@@ -409,6 +415,8 @@ fun CourseSlidesPlayer(
         isTimerActive = false
         isTimerPausedByTeacher = false
         pendingVideoAutoAdvance = false
+        videoPaused = false
+        narrationScroll.scrollTo(0)
 
         if (page.action.isNotEmpty()) {
             hardwareController.executeAction(page.action)
@@ -597,6 +605,19 @@ fun CourseSlidesPlayer(
                         val playOnce = currentPage.duration <= 0L
                         val pendingVideoState = rememberUpdatedState(pendingVideoAutoAdvance)
                         val dispatchVideoState = rememberUpdatedState(dispatchState)
+                        fun toggleVideo() {
+                            val video = currentVideoView ?: return
+                            try {
+                                if (video.isPlaying) {
+                                    video.pause()
+                                    videoPaused = true
+                                } else {
+                                    video.start()
+                                    videoPaused = false
+                                }
+                            } catch (_: Exception) {
+                            }
+                        }
                         key(currentPageIndex, currentPage.image) {
                             AndroidView(
                                 factory = { ctx ->
@@ -605,8 +626,10 @@ fun CourseSlidesPlayer(
                                         setOnPreparedListener { mp ->
                                             mp.isLooping = !playOnce
                                             start()
+                                            videoPaused = false
                                         }
                                         setOnCompletionListener {
+                                            videoPaused = true
                                             if (pendingVideoState.value) {
                                                 pendingVideoAutoAdvance = false
                                                 dispatchVideoState.value(ClassroomCommand.NEXT, false)
@@ -619,6 +642,24 @@ fun CourseSlidesPlayer(
                                 modifier = Modifier.fillMaxSize(),
                                 onRelease = { currentVideoView = null }
                             )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clickable { toggleVideo() }
+                        )
+                        Button(
+                            onClick = { toggleVideo() },
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xCC1D192B))
+                        ) {
+                            Icon(
+                                imageVector = if (videoPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                                contentDescription = if (videoPaused) "播放" else "暂停",
+                                tint = Color.White
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(if (videoPaused) "播放" else "暂停", color = Color.White)
                         }
                     } else {
                         AndroidView(
@@ -643,24 +684,27 @@ fun CourseSlidesPlayer(
                 Surface(
                     color = Color(0xFF1E1B2E),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 72.dp, max = 140.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(narrationScroll)
+                            .padding(12.dp)
                     ) {
                         Text(
-                            text = "🤖 小Ai: ",
+                            text = "🤖 小Ai",
                             color = Color(0xFFD0BCFF),
-                            fontSize = 14.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = currentPage.text,
                             color = Color.White,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp,
-                            modifier = Modifier.weight(1f)
+                            fontSize = 15.sp,
+                            lineHeight = 22.sp
                         )
                     }
                 }

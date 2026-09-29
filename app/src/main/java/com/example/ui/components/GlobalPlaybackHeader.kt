@@ -48,19 +48,20 @@ fun GlobalPlaybackHeader(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Left: Close Button
-            IconButton(
+            Button(
                 onClick = onClose,
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(Color.White.copy(alpha = 0.15f), CircleShape)
+                modifier = Modifier.height(40.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB3261E))
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "退出",
+                    contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(18.dp)
                 )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("退出本节课", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
 
             // Center: Mode Selector (The 3 modes requested)

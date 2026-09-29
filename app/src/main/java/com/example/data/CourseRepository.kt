@@ -23,35 +23,22 @@ class CourseRepository(
     }
 
     /**
-     * 递归扫描 U 盘与本地课件根目录，发现含 course.json 的课时文件夹。
-     * 主路径：/mnt/usb_storage/USB_DISK2/udisk0
+     * 扫描内部存储 course/（1册、3册、5册、7册），找出含 course.json 的课时。
      */
     suspend fun scanStorageForCourses(): Boolean = withContext(Dispatchers.IO) {
         val scanned = linkedMapOf<String, Course>()
-        var foundUsbVolume = false
         val visited = mutableSetOf<String>()
+        var foundCourseRoot = false
 
-        val roots = mutableListOf<File>()
-        for (path in CourseStoragePaths.scanRoots) {
-            val f = File(path)
-            if (f.exists() && f.isDirectory) {
-                roots += f
-                if (path.contains("usb", ignoreCase = true) || path.contains("udisk", ignoreCase = true)) {
-                    foundUsbVolume = true
-                }
-            }
-        }
+        val roots = CourseStoragePaths.internalCourseDirs()
+            .filter { it.isDirectory }
+            .distinctBy { it.absolutePath }
 
-        // 内置 assets 已拷贝到 filesDir 的演示课
-        val internalPlane = File(context.filesDir, "plane_course")
-        if (internalPlane.exists()) roots += internalPlane
+        if (roots.isNotEmpty()) foundCourseRoot = true
 
-        // 开发机可选：G:/课件
-        val devRoot = File(CourseStoragePaths.DEV_COURSE_ROOT)
-        if (devRoot.exists()) roots += devRoot
-
-        for (root in roots.distinctBy { it.absolutePath }) {
+        for (root in roots) {
             try {
+                Log.i(TAG, "Scanning course root: ${root.absolutePath}")
                 recursiveScan(root, scanned, visited, depth = 0)
             } catch (e: Exception) {
                 Log.e(TAG, "Scan failed for ${root.absolutePath}", e)
@@ -61,12 +48,12 @@ class CourseRepository(
         if (scanned.isNotEmpty()) {
             courseDao.insertOrUpdateCourses(scanned.values.toList())
             courseDao.deleteCoursesNotIn(scanned.keys.toList())
-            Log.i(TAG, "Indexed ${scanned.size} courses")
+            Log.i(TAG, "Indexed ${scanned.size} courses from internal course/")
         } else {
             seedBuiltinIfEmpty()
         }
 
-        foundUsbVolume || scanned.isNotEmpty()
+        foundCourseRoot || scanned.isNotEmpty()
     }
 
     private fun recursiveScan(

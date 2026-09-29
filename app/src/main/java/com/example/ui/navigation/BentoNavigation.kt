@@ -64,7 +64,7 @@ object BentoNavigation {
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "未找到课件\n请将课件拷到 U 盘 /mnt/usb_storage/USB_DISK2/udisk0",
+                        text = "未找到课件\n请放到内部存储 /sdcard/course（1册、3册、5册、7册）",
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Medium,
                         color = Color(0xFF49454F),
