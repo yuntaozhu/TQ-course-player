@@ -48,6 +48,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
+import java.security.MessageDigest
 import kotlin.coroutines.resume
 
 data class CoursePage(
@@ -98,6 +99,8 @@ fun CourseSlidesPlayer(
     val courseDir = remember(course) {
         resolveCourseDir(course, context)
     }
+
+    val courseVoiceByPage = remember(courseDir) { loadCourseVoice(courseDir) }
 
     var currentPageIndex by remember { mutableIntStateOf(0) }
     var selectedOption by remember { mutableStateOf<Int?>(null) }
@@ -152,27 +155,55 @@ fun CourseSlidesPlayer(
         }
     }
 
-    val speakPageText: (String, (() -> Unit)?) -> Unit = { text, onDone ->
+    fun beginSpeak(text: String, onDone: (() -> Unit)?, localFiles: List<File>?) {
         duckBgm(true)
         voicePageControllerRef?.setMute(true)
-        RobotHardwareManager.speakViaCloudApi(
-            context = context,
-            text = text,
-            onStart = {
-                voicePageControllerRef?.setMute(true)
-                duckBgm(true)
-            },
-            onFinished = {
-                voicePageControllerRef?.setMute(false)
-                duckBgm(false)
-                onDone?.invoke()
-            }
-        )
+        val onStart = {
+            voicePageControllerRef?.setMute(true)
+            duckBgm(true)
+        }
+        val onFinished = {
+            voicePageControllerRef?.setMute(false)
+            duckBgm(false)
+            onDone?.invoke()
+        }
+        if (!localFiles.isNullOrEmpty()) {
+            RobotHardwareManager.speakLocalFiles(
+                files = localFiles,
+                onStart = onStart,
+                onFinished = onFinished
+            )
+        } else {
+            RobotHardwareManager.speakViaCloudApi(
+                context = context,
+                text = text,
+                onStart = onStart,
+                onFinished = onFinished
+            )
+        }
     }
 
-    val speakPageTextState by rememberUpdatedState(speakPageText)
+    val speakPageText: (String, (() -> Unit)?) -> Unit = { text, onDone ->
+        beginSpeak(text, onDone, localFiles = null)
+    }
 
-    suspend fun speakAndAwait(text: String) {
+    fun speakPageNarration(pageIndex: Int, text: String, onDone: (() -> Unit)?) {
+        val files = resolveNarrationVoiceFiles(courseDir, courseVoiceByPage, pageIndex, text)
+        if (files != null) {
+            android.util.Log.i("CourseSlidesPlayer", "Speak local voice page=$pageIndex files=${files.size}")
+        }
+        beginSpeak(text, onDone, files)
+    }
+
+    fun speakPageFeedback(pageIndex: Int, ok: Boolean, text: String, onDone: (() -> Unit)?) {
+        val files = resolveFeedbackVoiceFiles(courseDir, courseVoiceByPage, pageIndex, ok, text)
+        if (files != null) {
+            android.util.Log.i("CourseSlidesPlayer", "Speak local feedback page=$pageIndex ok=$ok")
+        }
+        beginSpeak(text, onDone, files)
+    }
+
+    suspend fun speakAndAwait(pageIndex: Int, text: String) {
         if (text.isBlank()) return
         suspendCancellableCoroutine { cont ->
             var resumed = false
@@ -182,7 +213,7 @@ fun CourseSlidesPlayer(
                     cont.resume(Unit)
                 }
             }
-            speakPageTextState(text) { finish() }
+            speakPageNarration(pageIndex, text) { finish() }
             cont.invokeOnCancellation {
                 RobotHardwareManager.stopSpeaking()
                 finish()
@@ -218,7 +249,7 @@ fun CourseSlidesPlayer(
             page.failText.ifBlank { "再想一想～" }
         }
         lastHeardCommand = "🎙️ 选择了 ${('A' + optIndex)}"
-        speakPageText(feedback, null)
+        speakPageFeedback(currentPageIndex, ok, feedback, null)
         // 答对举手点头，答错轻轻摇头（与 course.json 点名/互动语义一致）
         coroutineScope.launch {
             if (ok) {
@@ -270,7 +301,8 @@ fun CourseSlidesPlayer(
                     }
                 }
                 if (!handled) {
-                    speakPageText(pages[currentPageIndex].text, null)
+                    val page = pages[currentPageIndex]
+                    speakPageNarration(currentPageIndex, page.text, null)
                 }
             }
             is ClassroomCommand.STOP -> {
@@ -385,13 +417,13 @@ fun CourseSlidesPlayer(
 
         if (policy.shouldAutoRead(autoReadOnFlip) && page.text.isNotBlank()) {
             if (page.wait) {
-                speakAndAwait(page.text)
+                speakAndAwait(currentPageIndex, page.text)
                 if (canAutoAdvance) {
                     autoNextTimerSeconds = durationSec
                     isTimerActive = true
                 }
             } else {
-                speakPageTextState(page.text, null)
+                speakPageNarration(currentPageIndex, page.text, null)
                 if (canAutoAdvance) {
                     autoNextTimerSeconds = durationSec
                     isTimerActive = true
@@ -474,10 +506,10 @@ fun CourseSlidesPlayer(
 
         if (policy.shouldAutoRead(autoReadOnFlip) && page.text.isNotBlank()) {
             if (page.wait) {
-                speakAndAwait(page.text)
+                speakAndAwait(currentPageIndex, page.text)
                 startAutoAfterNarration()
             } else {
-                speakPageTextState(page.text, null)
+                speakPageNarration(currentPageIndex, page.text, null)
                 startAutoAfterNarration()
             }
         } else if (canAutoAdvance) {
@@ -1061,6 +1093,126 @@ private fun parsePagesFromJson(jsonStr: String): List<CoursePage> {
         )
     }
     return list
+}
+
+private data class CourseVoiceClip(
+    val file: String,
+    val text: String,
+    val textHash: String = ""
+)
+
+private data class CourseVoicePage(
+    val index: Int,
+    val textHash: String,
+    val segments: List<CourseVoiceClip>,
+    val success: CourseVoiceClip? = null,
+    val fail: CourseVoiceClip? = null
+)
+
+private fun courseVoiceTextHash(text: String): String {
+    val norm = text.trim().replace(Regex("\\s+"), " ")
+    val digest = MessageDigest.getInstance("SHA-256").digest(norm.toByteArray(Charsets.UTF_8))
+    return digest.joinToString("") { b -> "%02x".format(b.toInt() and 0xff) }.take(16)
+}
+
+private fun parseVoiceClip(obj: JSONObject?): CourseVoiceClip? {
+    if (obj == null) return null
+    val file = obj.optString("file", "")
+    if (file.isBlank()) return null
+    return CourseVoiceClip(
+        file = file,
+        text = obj.optString("text", ""),
+        textHash = obj.optString("textHash", "")
+    )
+}
+
+private fun loadCourseVoice(courseDir: File): Map<Int, CourseVoicePage> {
+    val file = File(courseDir, "coursevoice.json")
+    if (!file.isFile) {
+        android.util.Log.i("CourseSlidesPlayer", "No coursevoice.json in ${courseDir.absolutePath}")
+        return emptyMap()
+    }
+    return try {
+        val json = JSONObject(file.readText())
+        val pagesArr = json.optJSONArray("pages") ?: return emptyMap()
+        val map = linkedMapOf<Int, CourseVoicePage>()
+        for (i in 0 until pagesArr.length()) {
+            val p = pagesArr.getJSONObject(i)
+            val segmentsArr = p.optJSONArray("segments")
+            val segments = mutableListOf<CourseVoiceClip>()
+            if (segmentsArr != null) {
+                for (s in 0 until segmentsArr.length()) {
+                    parseVoiceClip(segmentsArr.optJSONObject(s))?.let { segments += it }
+                }
+            }
+            val index = p.optInt("index", i)
+            map[index] = CourseVoicePage(
+                index = index,
+                textHash = p.optString("textHash", ""),
+                segments = segments,
+                success = parseVoiceClip(p.optJSONObject("success")),
+                fail = parseVoiceClip(p.optJSONObject("fail"))
+            )
+        }
+        android.util.Log.i(
+            "CourseSlidesPlayer",
+            "Loaded coursevoice.json ${map.size} pages from ${file.absolutePath}"
+        )
+        map
+    } catch (e: Exception) {
+        android.util.Log.w("CourseSlidesPlayer", "Parse coursevoice.json failed: ${file.absolutePath}", e)
+        emptyMap()
+    }
+}
+
+private fun existingVoiceFiles(courseDir: File, clips: List<CourseVoiceClip>): List<File>? {
+    if (clips.isEmpty()) return null
+    val files = clips.map { clip -> resolveAssetFile(courseDir, clip.file) }
+    if (files.any { it == null || !it.isFile || it.length() <= 0L }) {
+        android.util.Log.w("CourseSlidesPlayer", "Missing local voice files, fallback to cloud TTS")
+        return null
+    }
+    return files.filterNotNull()
+}
+
+private fun resolveNarrationVoiceFiles(
+    courseDir: File,
+    voiceByPage: Map<Int, CourseVoicePage>,
+    pageIndex: Int,
+    text: String
+): List<File>? {
+    val page = voiceByPage[pageIndex] ?: return null
+    val hash = courseVoiceTextHash(text)
+    if (page.textHash.isNotBlank() && page.textHash != hash) {
+        android.util.Log.w(
+            "CourseSlidesPlayer",
+            "Voice hash mismatch page=$pageIndex json=${page.textHash} now=$hash, fallback cloud"
+        )
+        return null
+    }
+    return existingVoiceFiles(courseDir, page.segments)
+}
+
+private fun resolveFeedbackVoiceFiles(
+    courseDir: File,
+    voiceByPage: Map<Int, CourseVoicePage>,
+    pageIndex: Int,
+    ok: Boolean,
+    text: String
+): List<File>? {
+    val page = voiceByPage[pageIndex] ?: return null
+    val clip = if (ok) page.success else page.fail
+    if (clip == null) return null
+    val expectedHash = clip.textHash.ifBlank { courseVoiceTextHash(clip.text) }
+    val nowHash = courseVoiceTextHash(text)
+    if (expectedHash.isNotBlank() && expectedHash != nowHash) {
+        android.util.Log.w(
+            "CourseSlidesPlayer",
+            "Feedback voice hash mismatch page=$pageIndex ok=$ok, fallback cloud"
+        )
+        return null
+    }
+    return existingVoiceFiles(courseDir, listOf(clip))
 }
 
 /**

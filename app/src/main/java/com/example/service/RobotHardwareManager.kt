@@ -265,6 +265,42 @@ object RobotHardwareManager {
         speakPart(context.applicationContext, parts, 0, epoch, normalizedVoice, clampedSpeed)
     }
 
+    /**
+     * 串行播放预生成的本地 mp3（coursevoice.json / resource/voice）。
+     */
+    fun speakLocalFiles(
+        files: List<File>,
+        onStart: () -> Unit = {},
+        onFinished: () -> Unit = {}
+    ) {
+        val playable = files.filter { it.isFile && it.length() > 0L }
+        if (playable.isEmpty()) {
+            onFinished()
+            return
+        }
+        Log.i(TAG, "Playing ${playable.size} local voice file(s)")
+        stopSpeaking()
+        val epoch = speechEpoch
+        pendingOnFinished.set(onFinished)
+        mainHandler.post { onStart() }
+        playLocalQueue(playable, 0, epoch)
+    }
+
+    private fun playLocalQueue(files: List<File>, index: Int, epoch: Int) {
+        if (epoch != speechEpoch) return
+        if (index >= files.size) {
+            completeSpeech(epoch)
+            return
+        }
+        val file = files[index]
+        Log.i(TAG, "Local voice ${index + 1}/${files.size}: ${file.name} (${file.length()} bytes)")
+        playLocalMp3File(file, epoch) {
+            if (epoch == speechEpoch) {
+                playLocalQueue(files, index + 1, epoch)
+            }
+        }
+    }
+
     private fun completeSpeech(epoch: Int) {
         if (epoch != speechEpoch) return
         val finished = pendingOnFinished.getAndSet(null)
