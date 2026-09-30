@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.service.ThermalPrinterManager
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(
@@ -35,8 +36,10 @@ fun SettingsScreen(
     onOpenPrinterConfig: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     var keepScreenOn by remember { mutableStateOf(true) }
     var autoPlayNext by remember { mutableStateOf(false) }
+    var isRescanning by remember { mutableStateOf(false) }
 
     val printerState by ThermalPrinterManager.connectionState.collectAsState()
     val connectedDeviceName by ThermalPrinterManager.connectedDeviceName.collectAsState()
@@ -82,22 +85,26 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "扫描内部存储 course 下的 1册、3册、5册、7册：",
+                    text = if (isUsbConnected) "状态：已找到课件目录" else "状态：尚未找到课件（请点下方重新扫描）",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = if (isUsbConnected) Color(0xFF1B5E20) else Color(0xFFB3261E)
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = "将课件放到「内部存储设备/course」下的 1册、3册、5册、7册。重新扫描会自动发现多种挂载路径。",
                     fontSize = 12.sp,
                     color = Color(0xFF49454F)
                 )
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                val storagePaths = listOf(
-                    "/sdcard/course",
-                    "/storage/emulated/0/course"
-                )
-
-                storagePaths.forEach { path ->
+                com.example.data.CourseStoragePaths.candidateCoursePathStrings().take(6).forEach { path ->
                     Text(
                         text = "• $path",
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
                         color = Color(0xFF21005D)
                     )
@@ -107,16 +114,24 @@ fun SettingsScreen(
 
                 Button(
                     onClick = {
+                        if (isRescanning) return@Button
+                        isRescanning = true
                         onRescanUsb()
-                        Toast.makeText(context, "正在重新扫描内部存储课件...", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "正在重新扫描课件…", Toast.LENGTH_SHORT).show()
+                        // onRescanUsb 由上层负责 await+Toast；此处仅防抖
+                        coroutineScope.launch {
+                            kotlinx.coroutines.delay(800)
+                            isRescanning = false
+                        }
                     },
+                    enabled = !isRescanning,
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF6750A4)),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("重新扫描课件", fontWeight = FontWeight.Bold)
+                    Text(if (isRescanning) "扫描中…" else "重新扫描课件", fontWeight = FontWeight.Bold)
                 }
             }
         }

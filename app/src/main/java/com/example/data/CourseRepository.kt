@@ -23,25 +23,29 @@ class CourseRepository(
     }
 
     /**
-     * 扫描内部存储 course/（1册、3册、5册、7册），找出含 course.json 的课时。
+     * 扫描内部存储 course/（含 D7 多种挂载路径与浅层发现），
+     * 找出含 course.json 的课时并写入数据库。
+     * 扫到真课时会清掉内置演示课；扫到 0 节时清空库并提示，不再保留长颈鹿兜底。
      */
-    suspend fun scanStorageForCourses(): Boolean = withContext(Dispatchers.IO) {
+    suspend fun scanStorageForCourses(): CourseScanResult = withContext(Dispatchers.IO) {
         val scanned = linkedMapOf<String, Course>()
         val visited = mutableSetOf<String>()
-        var foundCourseRoot = false
+        val rootsChecked = CourseStoragePaths.candidateCoursePathStrings().toMutableList()
+        val rootsUsed = mutableListOf<String>()
 
-        val roots = CourseStoragePaths.internalCourseDirs()
-            .filter { it.isDirectory }
-            .distinctBy { it.absolutePath }
-
-        if (roots.isNotEmpty()) foundCourseRoot = true
-
+        val roots = CourseStoragePaths.resolveCourseRoots()
         for (root in roots) {
+            val path = root.absolutePath
+            if (path !in rootsChecked) rootsChecked += path
             try {
-                Log.i(TAG, "Scanning course root: ${root.absolutePath}")
+                Log.i(TAG, "Scanning course root: $path")
+                val before = scanned.size
                 recursiveScan(root, scanned, visited, depth = 0)
+                val added = scanned.size - before
+                Log.i(TAG, "  root $path -> +$added courses (total=${scanned.size})")
+                if (added > 0) rootsUsed += path
             } catch (e: Exception) {
-                Log.e(TAG, "Scan failed for ${root.absolutePath}", e)
+                Log.e(TAG, "Scan failed for $path", e)
             }
         }
 
@@ -50,10 +54,20 @@ class CourseRepository(
             courseDao.deleteCoursesNotIn(scanned.keys.toList())
             Log.i(TAG, "Indexed ${scanned.size} courses from internal course/")
         } else {
-            seedBuiltinIfEmpty()
+            // 明确清空，避免库里残留 plane_course 演示课挡住真实课件
+            courseDao.deleteAllCourses()
+            Log.w(
+                TAG,
+                "No courses found. Cleared DB. Checked roots: $rootsChecked ; resolved=${roots.map { it.absolutePath }}"
+            )
         }
 
-        foundCourseRoot || scanned.isNotEmpty()
+        CourseScanResult(
+            courseCount = scanned.size,
+            rootsChecked = rootsChecked.distinct(),
+            rootsUsed = rootsUsed.distinct(),
+            sampleTitles = scanned.values.map { it.title }.take(5)
+        )
     }
 
     private fun recursiveScan(
@@ -74,8 +88,12 @@ class CourseRepository(
             ?: File(dir, "manifest.json").takeIf { it.isFile }
 
         if (courseJson != null) {
+            // 跳过 App 私有目录里的内置演示，避免和真课混在一起
+            if (abs.contains("${File.separator}files${File.separator}plane_course")) {
+                Log.i(TAG, "Skip builtin plane_course: $abs")
+                return
+            }
             parseCourseDir(dir, courseJson)?.let { out[it.id] = it }
-            // 课时目录内不再下钻
             return
         }
 
@@ -84,6 +102,7 @@ class CourseRepository(
             if (!child.isDirectory) continue
             val name = child.name
             if (name.startsWith(".") || name.equals("System Volume Information", true)) continue
+            if (name.equals("resource", true) || name.equals("voice", true)) continue
             recursiveScan(child, out, visited, depth + 1)
         }
     }
@@ -115,7 +134,6 @@ class CourseRepository(
     }
 
     private fun inferCategory(dir: File): String {
-        // .../1册/第1册第13课电话 或 .../第1册/...
         var p: File? = dir
         repeat(3) {
             val n = p?.name ?: return@repeat
@@ -130,7 +148,6 @@ class CourseRepository(
         if (coverRel.isNotBlank()) {
             val f = File(dir, coverRel)
             if (f.isFile) return f.absolutePath
-            // coverRel may already be absolute
             if (File(coverRel).isFile) return coverRel
         }
         val candidates = listOf(
@@ -145,60 +162,6 @@ class CourseRepository(
             if (f.isFile) return f.absolutePath
         }
         return ""
-    }
-
-    private suspend fun seedBuiltinIfEmpty() {
-        val existing = courseDao.getAllCoursesOnce()
-        if (existing.isNotEmpty()) return
-
-        // 尝试从 assets 复制演示课
-        ensureBuiltinPlaneCourse()
-
-        val planeDir = File(context.filesDir, "plane_course")
-        val jsonFile = File(planeDir, "course.json")
-        if (jsonFile.exists()) {
-            parseCourseDir(planeDir, jsonFile)?.let {
-                courseDao.insertCourse(it)
-                return
-            }
-        }
-
-        courseDao.insertCourse(
-            Course(
-                id = "sample_airplane",
-                title = "飞机发射器 (内置演示)",
-                category = "第1册",
-                coverPath = "",
-                description = "探奇机器人内置演示课件",
-                isVideo = false,
-                contentUrlOrPath = "airplane_course_json",
-                colorVariant = "featured"
-            )
-        )
-    }
-
-    private fun ensureBuiltinPlaneCourse() {
-        val dest = File(context.filesDir, "plane_course")
-        if (File(dest, "course.json").exists()) return
-        try {
-            dest.mkdirs()
-            context.assets.open("plane_course/course.json").use { input ->
-                File(dest, "course.json").outputStream().use { output -> input.copyTo(output) }
-            }
-            // 可选：拷贝 assets 下其它资源
-            val assetFiles = context.assets.list("plane_course") ?: return
-            for (name in assetFiles) {
-                if (name == "course.json") continue
-                try {
-                    context.assets.open("plane_course/$name").use { input ->
-                        File(dest, name).outputStream().use { output -> input.copyTo(output) }
-                    }
-                } catch (_: Exception) {
-                }
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "Copy builtin plane_course failed", e)
-        }
     }
 
     companion object {

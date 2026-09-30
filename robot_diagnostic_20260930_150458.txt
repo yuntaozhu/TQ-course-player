@@ -1,0 +1,192 @@
+                Diagnostic Log - 20260930_150458
+                ===================================
+                
+--- System Status ---
+Device: D7 (DaYou)
+Android Version: 5.1.1 (SDK 22)
+Permission android.permission.RECORD_AUDIO: GRANTED
+Permission android.permission.READ_EXTERNAL_STORAGE: GRANTED
+Permission android.permission.WRITE_EXTERNAL_STORAGE: GRANTED
+Permission android.permission.READ_LOGS: DENIED
+
+                
+--- Speech Engine Status ---
+com.google.android.googlequicksearchbox: Not Found
+com.iflytek.cyber: Not Found
+com.iflytek.speechcloud: Not Found
+com.baidu.speech: Not Found
+com.aispeech.aios: Not Found
+com.rokid.glass.voice: Not Found
+com.nuance.nmsp.vde.vocon: Not Found
+
+                
+                --- Process List ---
+                USER     PID   PPID  VSIZE  RSS     WCHAN    PC        NAME
+
+                
+                --- Logcat Output ---
+                --------- beginning of main
+I/art     ( 2334): Late-enabling -Xcheck:jni
+D/DisplayManager( 2334): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/DisplayManager( 2334): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/DisplayManager( 2334): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/DisplayManager( 2334): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+W/art     ( 2334): Suspending all threads took: 147.238ms
+I/art     ( 2334): Background sticky concurrent mark sweep GC freed 1643(96KB) AllocSpace objects, 0(0B) LOS objects, 0% free, 3MB/3MB, paused 212.668ms total 452.982ms
+W/art     ( 2334): Suspending all threads took: 111.388ms
+I/art     ( 2334): Background partial concurrent mark sweep GC freed 156(33KB) AllocSpace objects, 0(0B) LOS objects, 39% free, 4MB/7MB, paused 124.644ms total 359.318ms
+I/RobotHardWareHelper( 2334): RobotHardWareHelper initialized with Application Context.
+D/DisplayManager( 2334): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/DisplayManager( 2334): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/DisplayManager( 2334): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/PhoneWindow( 2334): DecorView - SCREEN_WEITH = 1024 - SCREE_HEIGHT = 768
+D/LogManager( 2334): StorageManager.getVolumes reflection failed: getVolumes []
+D/LogManager( 2334): Found potential USB but cannot write: /mnt/usb_storage
+I/LogManager( 2334): Final USB search found 0 paths: []
+I/LogManager( 2334): Exported diagnostics to Internal Storage Root: /storage/emulated/0/robot_diagnostic_20260930_150350.txt
+I/LogManager( 2334): Backup diagnostics saved to internal storage: /data/data/com.aistudio.courseplayer.abcdef/files/robot_diagnostic_20260930_150350.txt
+D/DisplayManager( 2334): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/DisplayManager( 2334): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/OpenGLRenderer( 2334): Use EGL_SWAP_BEHAVIOR_PRESERVED: true
+E/SQLiteLog( 2334): (283) recovered 11 frames from WAL file /data/data/com.aistudio.courseplayer.abcdef/databases/course_player_db-wal
+D/ViewRootImpl( 2334): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=114 sim=#100 ty=1 fl=#8d810100 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@1eecb040}
+D/ViewRootImpl( 2334): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=114 sim=#120 ty=1 fl=#8d810100 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@1eecb040}
+I/mali_so ( 2334): [File] : hardware/arm/maliT760/driver/product/base/src/mali_base_kbase.c; [Line] : 780; [Func] : base_context_deal_with_version_affairs_rk_ext;
+I/mali_so ( 2334): arm_release_ver of this mali_so is 'r6p0-02rel0', rk_so_ver is '11@0', built at '15:38:28' for 3288w, on 'Aug  2 2016'.
+I/mali_so ( 2334): [File] : hardware/arm/maliT760/driver/product/base/src/mali_base_kbase.c; [Line] : 807; [Func] : base_context_deal_with_version_affairs_rk_ext;
+I/mali_so ( 2334): mali_ver_property has been set to 'r6p0-02rel0-13-11@0', to return.
+I/OpenGLRenderer( 2334): Initialized EGL, version 1.4
+D/OpenGLRenderer( 2334): Enabling debug mode 0
+I/Choreographer( 2334): Skipped 69 frames!  The application may be doing too much work on its main thread.
+D/DisplayManager( 2334): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+I/CourseSlidesPlayer( 2334): Loaded 18 pages from /data/data/com.aistudio.courseplayer.abcdef/files/plane_course/course.json (course=第1课 长颈鹿和小蜗牛)
+I/CourseSlidesPlayer( 2334): No coursevoice.json in /data/data/com.aistudio.courseplayer.abcdef/files/plane_course
+I/VoicePageController( 2334): Initializing Vosk ASR Engine (mode=COMMAND)...
+W/Glide   ( 2334): Failed to find GeneratedAppGlideModule. You should include an annotationProcessor compile dependency on com.github.bumptech.glide:compiler in your application and a @GlideModule annotated AppGlideModule implementation or LibraryGlideModules will be silently ignored
+V/StorageService( 2334): Making directory /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn
+V/StorageService( 2334): Copy vosk-model-cn/README to /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model
+V/StorageService( 2334): Making directory /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn/am
+D/ViewRootImpl( 2334): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=114 sim=#20 ty=1 fl=#8d810180 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@1eecb040}
+V/StorageService( 2334): Copy vosk-model-cn/am/final.mdl to /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model
+I/RobotHardware( 2334): stopSpeaking requested
+D/VoicePageController( 2334): ASR unmuted
+D/VoicePageController( 2334): ASR muted (drop frames + reset)
+I/RobotHardware( 2334): Requesting Cloud TTS in 9 parts voice=default speed=1.0
+I/RobotHardware( 2334): stopSpeaking requested
+I/RobotHardware( 2334): TTS part 1/9: 小朋友们好，又到了机器人课程的时间。
+D/VoicePageController( 2334): ASR muted (drop frames + reset)
+I/RobotHardware( 2334): Cloud TTS downloaded: 38829 bytes type=audio/mpeg
+E/MediaPlayer( 2334): Should have subtitle controller already set
+V/StorageService( 2334): Making directory /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn/conf
+V/StorageService( 2334): Copy vosk-model-cn/conf/mfcc.conf to /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model
+V/StorageService( 2334): Copy vosk-model-cn/conf/model.conf to /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model
+V/StorageService( 2334): Making directory /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn/graph
+V/StorageService( 2334): Copy vosk-model-cn/graph/Gr.fst to /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model
+V/StorageService( 2334): Copy vosk-model-cn/graph/HCLr.fst to /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model
+I/RobotHardware( 2334): controlHand: type=4, param=0
+D/Robot   ( 2334): RobotManager
+I/RobotHardware( 2334): RobotManager linked via android.hardware.RobotManager
+I/RobotHardware( 2334): stopSpeaking requested
+I/RobotHardware( 2334): stopSpeaking requested
+D/VoicePageController( 2334): ASR unmuted
+D/VoicePageController( 2334): ASR muted (drop frames + reset)
+I/RobotHardware( 2334): Requesting Cloud TTS in 6 parts voice=default speed=1.0
+I/RobotHardware( 2334): stopSpeaking requested
+I/RobotHardware( 2334): TTS part 1/6: 第二位朋友来了。
+D/VoicePageController( 2334): ASR unmuted
+D/VoicePageController( 2334): ASR muted (drop frames + reset)
+I/RobotHardware( 2334): Cloud TTS downloaded: 22509 bytes type=audio/mpeg
+E/MediaPlayer( 2334): Should have subtitle controller already set
+V/StorageService( 2334): Copy vosk-model-cn/graph/disambig_tid.int to /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model
+V/StorageService( 2334): Making directory /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn/graph/phones
+V/StorageService( 2334): Copy vosk-model-cn/graph/phones/word_boundary.int to /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model
+V/StorageService( 2334): Making directory /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn/ivector
+V/StorageService( 2334): Copy vosk-model-cn/ivector/final.dubm to /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model
+V/StorageService( 2334): Copy vosk-model-cn/ivector/final.ie to /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model
+V/StorageService( 2334): Copy vosk-model-cn/ivector/final.mat to /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model
+V/StorageService( 2334): Copy vosk-model-cn/ivector/global_cmvn.stats to /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model
+V/StorageService( 2334): Copy vosk-model-cn/ivector/online_cmvn.conf to /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model
+V/StorageService( 2334): Copy vosk-model-cn/ivector/splice.conf to /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model
+V/StorageService( 2334): Copy vosk-model-cn/uuid to /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model
+W/linker  ( 2334): libjnidispatch.so: unused DT entry: type 0x6ffffffe arg 0x2f58
+W/linker  ( 2334): libjnidispatch.so: unused DT entry: type 0x6fffffff arg 0x2
+W/linker  ( 2334): libvosk.so: unused DT entry: type 0x6ffffef5 arg 0x3d91c
+W/linker  ( 2334): libvosk.so: unused DT entry: type 0x6ffffffe arg 0x3d8bc
+W/linker  ( 2334): libvosk.so: unused DT entry: type 0x6fffffff arg 0x3
+I/VoskAPI ( 2334): ReadDataFiles():model.cc:213) Decoding params beam=12 max-active=5000 lattice-beam=4
+I/VoskAPI ( 2334): ReadDataFiles():model.cc:216) Silence phones 1:2:3:4:5:6:7:8:9:10
+I/VoskAPI ( 2334): RemoveOrphanNodes():nnet-nnet.cc:948) Removed 0 orphan nodes.
+I/VoskAPI ( 2334): RemoveOrphanComponents():nnet-nnet.cc:847) Removing 0 orphan components.
+I/VoskAPI ( 2334): ReadDataFiles():model.cc:249) Loading i-vector extractor from /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn/ivector/final.ie
+I/VoskAPI ( 2334): ComputeDerivedVars():ivector-extractor.cc:183) Computing derived variables for iVector extractor
+I/VoskAPI ( 2334): ComputeDerivedVars():ivector-extractor.cc:204) Done.
+I/VoskAPI ( 2334): ReadDataFiles():model.cc:285) Loading HCL and G from /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn/graph/HCLr.fst /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn/graph/Gr.fst
+I/RobotHardware( 2334): TTS local playback completed.
+I/RobotHardware( 2334): TTS part 2/6: 它背着一个壳。
+I/VoskAPI ( 2334): ReadDataFiles():model.cc:311) Loading winfo /storage/emulated/0/Android/data/com.aistudio.courseplayer.abcdef/files/model/vosk-model-cn/graph/phones/word_boundary.int
+I/VoicePageController( 2334): Building grammar recognizer (init): ["下一页","下一张","下页","继续","后一页","上一页","上一张","上页","前一页","朗读","再讲一遍","读一下","念一下","当前页","探奇","小艾","小爱","唤醒","关闭","退出","返回","选A","选B","选C","选D","选项A","选项B","选项C","选项D","点赞","真棒","[unk]"]
+I/VoskAPI ( 2334): UpdateGrammarFst():recognizer.cc:287) ["下一页", "下一张", "下页", "继续", "后一页", "上一页", "上一张", "上页", "前一页", "朗读", "再讲一遍", "读一下", "念一下", "当前页", "探奇", "小艾", "小爱", "唤醒", "关闭", "退出", "返回", "选A", "选B", "选C", "选D", "选项A", "选项B", "选项C", "选项D", "点赞", "真棒", "[unk]"]
+W/VoskAPI ( 2334): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '下一张'
+W/VoskAPI ( 2334): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '下页'
+W/VoskAPI ( 2334): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '后一页'
+W/VoskAPI ( 2334): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '上一页'
+W/VoskAPI ( 2334): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '上一张'
+W/VoskAPI ( 2334): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '前一页'
+W/VoskAPI ( 2334): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '再讲一遍'
+W/VoskAPI ( 2334): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '念一下'
+W/VoskAPI ( 2334): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '当前页'
+W/VoskAPI ( 2334): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '探奇'
+W/VoskAPI ( 2334): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选A'
+W/VoskAPI ( 2334): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选B'
+W/VoskAPI ( 2334): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选C'
+W/VoskAPI ( 2334): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选D'
+W/VoskAPI ( 2334): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项A'
+W/VoskAPI ( 2334): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项B'
+W/VoskAPI ( 2334): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项C'
+W/VoskAPI ( 2334): UpdateGrammarFst():recognizer.cc:308) Ignoring word missing in vocabulary: '选项D'
+I/VoskAPI ( 2334): Estimate():language_model.cc:142) Estimating language model with ngram-order=2, discount=0.5
+I/VoskAPI ( 2334): OutputToFst():language_model.cc:209) Created language model with 15 states and 28 arcs.
+I/VoicePageController( 2334): Vosk Recognizer ready (mode=COMMAND, reason=init)
+I/RobotHardware( 2334): Cloud TTS downloaded: 22893 bytes type=audio/mpeg
+D/ViewRootImpl( 2334): 1024<<<<<< BACK FROM relayoutnull
+I/RobotHardware( 2334): stopSpeaking requested
+I/RobotHardware( 2334): Executing safety hardware reset...
+I/RobotHardware( 2334): controlHand: type=0, param=0
+I/RobotHardware( 2334): controlHead: type=0, param=0
+I/RobotHardware( 2334): controlMotor: dir=0, param=0
+D/ViewRootImpl( 2334): onDetachedFromWindow ungister contentObserver
+W/MediaPlayer( 2334): mediaplayer went away with unhandled events
+W/MediaPlayer( 2334): mediaplayer went away with unhandled events
+W/MediaPlayer( 2334): mediaplayer went away with unhandled events
+D/VoicePageController( 2334): ASR unmuted
+D/DisplayManager( 2334): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/PhoneWindow( 2334): DecorView - SCREEN_WEITH = 1024 - SCREE_HEIGHT = 768
+D/DisplayManager( 2334): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/ViewRootImpl( 2334): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=115 sim=#100 ty=1 fl=#8d810100 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@113a277e}
+D/ViewRootImpl( 2334): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=115 sim=#120 ty=1 fl=#8d810100 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@113a277e}
+D/DisplayManager( 2334): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/ViewRootImpl( 2334): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 2334): 254<<<<<< BACK FROM relayoutWM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 sim=#20 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 2334): onDetachedFromWindow ungister contentObserver
+D/DisplayManager( 2334): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/ViewRootImpl( 2334): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 2334): 254<<<<<< BACK FROM relayoutWM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 sim=#20 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 2334): onDetachedFromWindow ungister contentObserver
+I/art     ( 2334): Background sticky concurrent mark sweep GC freed 215673(7MB) AllocSpace objects, 0(0B) LOS objects, 33% free, 14MB/21MB, paused 1.181ms total 103.957ms
+D/DisplayManager( 2334): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/ViewRootImpl( 2334): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 2334): 254<<<<<< BACK FROM relayoutWM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 sim=#20 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 2334): onDetachedFromWindow ungister contentObserver
+D/DisplayManager( 2334): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/ViewRootImpl( 2334): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 2334): 254<<<<<< BACK FROM relayoutWM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 sim=#20 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 2334): onDetachedFromWindow ungister contentObserver
+D/DisplayManager( 2334): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/PhoneWindow( 2334): DecorView - SCREEN_WEITH = 1024 - SCREE_HEIGHT = 768
+D/DisplayManager( 2334): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/ViewRootImpl( 2334): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,0)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#ffffffff sim=#20 ty=2 fl=#800002 fmt=-2 wanim=0x103046a surfaceInsets=Rect(32, 32 - 32, 32) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@113a277e}
+D/ViewRootImpl( 2334): 560<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#ffffffff sim=#20 ty=2 fl=#800002 fmt=-2 wanim=0x103046a surfaceInsets=Rect(32, 32 - 32, 32) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@113a277e}
+D/ViewRootImpl( 2334): 560<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#ffffffff sim=#20 ty=2 fl=#800002 fmt=-2 wanim=0x103046a surfaceInsets=Rect(32, 32 - 32, 32) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@113a277e}
+D/ViewRootImpl( 2334): onDetachedFromWindow ungister contentObserver
+D/DisplayManager( 2334): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/ViewRootImpl( 2334): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}

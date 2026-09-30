@@ -40,7 +40,7 @@ fun BentoHomeScreen(viewModel: CourseViewModel) {
 
     LaunchedEffect(isUsbConnected) {
         if (isUsbConnected) {
-            snackbarHostState.showSnackbar("已从内部存储 course 文件夹加载课件")
+            snackbarHostState.showSnackbar("已从内部存储加载课件")
         }
     }
 
@@ -55,7 +55,13 @@ fun BentoHomeScreen(viewModel: CourseViewModel) {
                     BentoHeaderBar(
                         viewModel = viewModel,
                         isUsbConnected = isUsbConnected,
-                        onRescanUsb = { viewModel.rescanStorage() },
+                        onRescanUsb = {
+                            coroutineScope.launch {
+                                Toast.makeText(context, "正在重新扫描课件…", Toast.LENGTH_SHORT).show()
+                                val result = viewModel.rescanStorageAwait()
+                                Toast.makeText(context, result.toastMessage(), Toast.LENGTH_LONG).show()
+                            }
+                        },
                         searchQuery = searchQuery,
                         onSearchQueryChange = { query -> viewModel.setSearchQuery(query) },
                         onOpenManual = { showManualDialog = true },

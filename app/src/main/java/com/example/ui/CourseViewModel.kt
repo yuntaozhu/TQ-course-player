@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.AppDatabase
 import com.example.data.Course
 import com.example.data.CourseRepository
+import com.example.data.CourseScanResult
 import com.example.ui.playback.*
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -72,18 +73,38 @@ class CourseViewModel(application: Application) : AndroidViewModel(application) 
     val playHistory: StateFlow<List<Course>> = repository.playHistory
         .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
+    val lastScanResult = MutableStateFlow<CourseScanResult?>(null)
+    val isScanning = MutableStateFlow(false)
+
     init {
         rescanStorage()
     }
 
-    fun rescanStorage() {
+    fun rescanStorage(onDone: ((CourseScanResult) -> Unit)? = null) {
         viewModelScope.launch {
-            try {
-                val hasUsb = repository.scanStorageForCourses()
-                isUDiskConnected.value = hasUsb
-            } catch (e: Throwable) {
-                e.printStackTrace()
-            }
+            val result = rescanStorageAwait()
+            onDone?.invoke(result)
+        }
+    }
+
+    suspend fun rescanStorageAwait(): CourseScanResult {
+        if (isScanning.value) {
+            return lastScanResult.value
+                ?: CourseScanResult(0, emptyList(), emptyList())
+        }
+        isScanning.value = true
+        return try {
+            val result = repository.scanStorageForCourses()
+            lastScanResult.value = result
+            isUDiskConnected.value = result.hasCourses || result.rootsUsed.isNotEmpty()
+            result
+        } catch (e: Throwable) {
+            e.printStackTrace()
+            val failed = CourseScanResult(0, emptyList(), emptyList())
+            lastScanResult.value = failed
+            failed
+        } finally {
+            isScanning.value = false
         }
     }
 

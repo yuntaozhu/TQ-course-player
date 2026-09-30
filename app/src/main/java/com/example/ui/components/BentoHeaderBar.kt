@@ -15,7 +15,6 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -117,7 +116,7 @@ fun BentoHeaderBar(
                         Spacer(modifier = Modifier.width(6.dp))
 
                         Text(
-                            text = if (isUsbConnected) "USB 设备已连接" else "未检测到 USB (点击重试)",
+                            text = if (isUsbConnected) "课件存储已就绪 (点此重扫)" else "未找到课件 (点击重新扫描)",
                             color = if (isUsbConnected) Color(0xFF475569) else BentoStatusDisconnected,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
@@ -223,8 +222,8 @@ fun BentoHeaderBar(
                             .background(Color(0xFFEADDFF))
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Usb,
-                            contentDescription = "存储设备",
+                            imageVector = Icons.Default.Refresh,
+                            contentDescription = "重新扫描课件",
                             tint = Color(0xFF21005D),
                             modifier = Modifier.size(20.dp)
                         )
