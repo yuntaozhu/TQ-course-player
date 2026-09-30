@@ -124,7 +124,7 @@ def clean_speech(text: str) -> str:
 
 def default_robot_action(image: str, has_rollcall: bool) -> str:
     if has_rollcall:
-        return "raise_hand;sleep|600;shake_head"
+        return "raise_hand;sleep|1500;shake_head"
     if not image:
         return ""
     if "导入" in image:
@@ -313,7 +313,7 @@ def parse_doc_to_pages(raw: str, res_dir: Path, work_name: str) -> list[dict]:
                 ),
                 "audio": audio or "",
                 "duration_sec": duration_sec or 30,
-                "action": "raise_hand;sleep|600;shake_head",
+                "action": "raise_hand;sleep|1500;shake_head",
                 "has_rollcall": True,
             }
             # 若后续紧跟掌声，在下一轮挂上；先 flush 点名页

@@ -253,7 +253,7 @@ fun CourseSlidesPlayer(
         // 答对举手点头，答错轻轻摇头（与 course.json 点名/互动语义一致）
         coroutineScope.launch {
             if (ok) {
-                hardwareController.executeAction("raise_hand;sleep|450;nod_head;sleep|300;hand_reset")
+                hardwareController.executeAction("raise_hand;sleep|1400;nod_head;sleep|600;hand_reset")
             } else {
                 hardwareController.executeAction("shake_head")
             }

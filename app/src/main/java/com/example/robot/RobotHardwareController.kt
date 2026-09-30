@@ -3,7 +3,11 @@ package com.example.robot
 import android.content.Context
 import android.util.Log
 import com.example.service.RobotHardwareManager
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * 课件 action 字符串 → 实测机器人控制参数。
@@ -21,6 +25,11 @@ class RobotHardwareController(private val context: Context) {
 
     companion object {
         private const val TAG = "RobotAction"
+        private val actionGeneration = AtomicInteger(0)
+        /** 手臂抬起到位大约需要的时间，短于这个值下一条指令会打断举手。 */
+        private const val ARM_RAISE_MS = 1400L
+        private const val ARM_RESET_MS = 900L
+        private const val HEAD_MOVE_MS = 600L
     }
 
     fun moveHandNext() {
@@ -55,96 +64,164 @@ class RobotHardwareController(private val context: Context) {
 
     /**
      * 解析课件 JSON 的 action 字段，分号分隔，顺序执行。
-     * 例：raise_hand;sleep|600;shake_head
-     *     head_up;sleep|700;head_center
+     * 新的一段动作会作废上一段；翻页取消时不再继续发后面的指令。
+     * 举手、抬头等动作自带最短到位时间，短于实物行程的 sleep 会被拉长。
      */
     suspend fun executeAction(actionStr: String) {
         if (actionStr.isBlank()) return
+        val generation = actionGeneration.incrementAndGet()
         val actions = actionStr.split(";")
-        for (act in actions) {
-            val trimmed = act.trim()
-            if (trimmed.isEmpty()) continue
-            try {
-                dispatchOne(trimmed)
-            } catch (e: Exception) {
-                Log.e(TAG, "Action failed: $trimmed", e)
+        var settleMs = 0L
+        try {
+            for (act in actions) {
+                ensureCurrent(generation)
+                val trimmed = act.trim()
+                if (trimmed.isEmpty()) continue
+                if (trimmed.lowercase().startsWith("sleep")) {
+                    val requested = trimmed.substringAfter("|", "500").toLongOrNull() ?: 500L
+                    delay(maxOf(requested.coerceIn(0L, 30_000L), settleMs))
+                    settleMs = 0L
+                } else {
+                    if (settleMs > 0L) {
+                        delay(settleMs)
+                        settleMs = 0L
+                        ensureCurrent(generation)
+                    }
+                    settleMs = dispatchOne(trimmed)
+                }
             }
+            if (settleMs > 0L) {
+                ensureCurrent(generation)
+                delay(settleMs)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Action failed: $actionStr", e)
         }
     }
 
-    private suspend fun dispatchOne(raw: String) {
+    private suspend fun ensureCurrent(generation: Int) {
+        if (generation != actionGeneration.get() || !currentCoroutineContext().isActive) {
+            throw CancellationException()
+        }
+    }
+
+    /** @return 这条指令发出后、下一条指令之前至少要等的毫秒数。复合动作已在内部等完，返回 0。 */
+    private suspend fun dispatchOne(raw: String): Long {
         val lower = raw.lowercase()
-        when {
+        return when {
             lower.startsWith("sleep") -> {
                 val ms = raw.substringAfter("|", "500").toLongOrNull() ?: 500L
                 delay(ms.coerceIn(0L, 30_000L))
+                0L
             }
 
-            // —— 头部 ——
-            lower == "head_up" || lower == "抬头" ->
+            lower == "head_up" || lower == "抬头" || lower.contains("head_up") -> {
                 RobotHardwareManager.controlHead(context, 4)
-            lower == "head_center" || lower == "head_reset" || lower == "回中" ->
+                HEAD_MOVE_MS
+            }
+            lower == "head_center" || lower == "head_reset" || lower == "回中" || lower.contains("head_center") -> {
                 RobotHardwareManager.controlHead(context, 0)
-            lower == "head_down" || lower == "低头" ->
+                HEAD_MOVE_MS
+            }
+            lower == "head_down" || lower == "低头" -> {
                 RobotHardwareManager.controlHead(context, 5)
-            lower == "head_left" || lower == "左转头" ->
+                HEAD_MOVE_MS
+            }
+            lower == "head_left" || lower == "左转头" -> {
                 RobotHardwareManager.controlHead(context, 1)
-            lower == "head_right" || lower == "右转头" ->
+                HEAD_MOVE_MS
+            }
+            lower == "head_right" || lower == "右转头" -> {
                 RobotHardwareManager.controlHead(context, 2)
-            lower == "shake_head" || lower == "摇头" -> shakeHead()
-            lower == "nod_head" || lower == "点头" -> nodHead()
+                HEAD_MOVE_MS
+            }
+            lower == "shake_head" || lower == "摇头" || lower.contains("shake_head") -> {
+                shakeHead()
+                0L
+            }
+            lower == "nod_head" || lower == "点头" -> {
+                nodHead()
+                0L
+            }
 
-            // —— 手臂（正式页优先抬起/复位/停止，慎用放下）——
-            lower == "raise_hand" || lower == "raise_right" || lower == "右手抬起" ->
+            lower == "raise_hand" || lower == "raise_right" || lower == "右手抬起" || lower.contains("raise_hand") -> {
                 RobotHardwareManager.controlHand(context, 4)
-            lower == "raise_left" || lower == "左手抬起" ->
+                ARM_RAISE_MS
+            }
+            lower == "raise_left" || lower == "左手抬起" -> {
                 RobotHardwareManager.controlHand(context, 1)
-            lower == "wave_hand" || lower == "招手" -> waveHand()
-            lower == "hand_reset" || lower == "reset_hands" || lower == "双手复位" ->
+                ARM_RAISE_MS
+            }
+            lower == "wave_hand" || lower == "招手" || lower.contains("wave_hand") -> {
+                waveHand()
+                0L
+            }
+            lower == "hand_reset" || lower == "reset_hands" || lower == "双手复位" -> {
                 RobotHardwareManager.controlHand(context, 0)
-            lower == "left_hand_reset" || lower == "左手复位" ->
+                ARM_RESET_MS
+            }
+            lower == "left_hand_reset" || lower == "左手复位" -> {
                 RobotHardwareManager.controlHand(context, 8)
-            lower == "right_hand_reset" || lower == "右手复位" ->
+                ARM_RESET_MS
+            }
+            lower == "right_hand_reset" || lower == "右手复位" -> {
                 RobotHardwareManager.controlHand(context, 9)
-            lower == "hand_stop" || lower == "stop_hands" || lower == "双手停止" ->
+                ARM_RESET_MS
+            }
+            lower == "hand_stop" || lower == "stop_hands" || lower == "双手停止" -> {
                 RobotHardwareManager.controlHand(context, 7)
-            lower == "left_hand_stop" ->
+                200L
+            }
+            lower == "left_hand_stop" -> {
                 RobotHardwareManager.controlHand(context, 3)
-            lower == "right_hand_stop" ->
+                200L
+            }
+            lower == "right_hand_stop" -> {
                 RobotHardwareManager.controlHand(context, 6)
-            // 放下：仅显式指令才执行（越过复位位）
-            lower == "left_hand_down" || lower == "左手放下" ->
+                200L
+            }
+            lower == "left_hand_down" || lower == "左手放下" -> {
                 RobotHardwareManager.controlHand(context, 2)
-            lower == "right_hand_down" || lower == "右手放下" ->
+                ARM_RAISE_MS
+            }
+            lower == "right_hand_down" || lower == "右手放下" -> {
                 RobotHardwareManager.controlHand(context, 5)
+                ARM_RAISE_MS
+            }
 
-            // —— 底盘短时动作 motor_forward|1500 ——
-            lower.startsWith("motor_forward") || lower.startsWith("前进") ->
+            lower.startsWith("motor_forward") || lower.startsWith("前进") -> {
                 runMotorBrief(1, parseDurationMs(raw, 800L))
-            lower.startsWith("motor_back") || lower.startsWith("motor_backward") || lower.startsWith("后退") ->
+                0L
+            }
+            lower.startsWith("motor_back") || lower.startsWith("motor_backward") || lower.startsWith("后退") -> {
                 runMotorBrief(2, parseDurationMs(raw, 800L))
-            lower.startsWith("motor_left") || lower.startsWith("底盘左转") ->
+                0L
+            }
+            lower.startsWith("motor_left") || lower.startsWith("底盘左转") -> {
                 runMotorBrief(3, parseDurationMs(raw, 600L))
-            lower.startsWith("motor_right") || lower.startsWith("底盘右转") ->
+                0L
+            }
+            lower.startsWith("motor_right") || lower.startsWith("底盘右转") -> {
                 runMotorBrief(4, parseDurationMs(raw, 600L))
+                0L
+            }
             lower == "motor_stop" || lower == "急停" || lower == "stop_motor" -> {
                 RobotHardwareManager.setMotorSpeed(context, 0)
                 RobotHardwareManager.controlMotor(context, 0)
+                200L
             }
 
-            // —— 全局复位 ——
-            lower == "reset" || lower == "reset_all" || lower == "复位" ->
+            lower == "reset" || lower == "reset_all" || lower == "复位" || lower.contains("reset") -> {
                 RobotHardwareManager.resetAllHardware(context)
+                ARM_RESET_MS
+            }
 
-            // 兼容旧写法 contains
-            lower.contains("head_up") -> RobotHardwareManager.controlHead(context, 4)
-            lower.contains("head_center") -> RobotHardwareManager.controlHead(context, 0)
-            lower.contains("shake_head") -> shakeHead()
-            lower.contains("wave_hand") -> waveHand()
-            lower.contains("raise_hand") -> RobotHardwareManager.controlHand(context, 4)
-            lower.contains("reset") -> RobotHardwareManager.resetAllHardware(context)
-
-            else -> Log.w(TAG, "Unknown action token: $raw")
+            else -> {
+                Log.w(TAG, "Unknown action token: $raw")
+                0L
+            }
         }
     }
 
@@ -155,26 +232,29 @@ class RobotHardwareController(private val context: Context) {
 
     private suspend fun shakeHead() {
         RobotHardwareManager.controlHead(context, 1)
-        delay(350)
+        delay(500)
         RobotHardwareManager.controlHead(context, 2)
-        delay(350)
+        delay(500)
         RobotHardwareManager.controlHead(context, 0)
+        delay(HEAD_MOVE_MS)
     }
 
     private suspend fun nodHead() {
         RobotHardwareManager.controlHead(context, 4)
-        delay(400)
+        delay(550)
         RobotHardwareManager.controlHead(context, 0)
+        delay(HEAD_MOVE_MS)
     }
 
     private suspend fun waveHand() {
         RobotHardwareManager.controlHand(context, 1)
-        delay(450)
+        delay(ARM_RAISE_MS)
         RobotHardwareManager.controlHand(context, 8)
-        delay(200)
+        delay(400)
         RobotHardwareManager.controlHand(context, 1)
-        delay(450)
+        delay(ARM_RAISE_MS)
         RobotHardwareManager.controlHand(context, 0)
+        delay(ARM_RESET_MS)
     }
 
     private suspend fun runMotorBrief(dir: Int, durationMs: Long) {
