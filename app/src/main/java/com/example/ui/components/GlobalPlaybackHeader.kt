@@ -12,7 +12,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -30,7 +29,6 @@ fun GlobalPlaybackHeader(
     autoTimerContent: @Composable (() -> Unit)? = null
 ) {
     val currentMode by viewModel.currentMode.collectAsState()
-    val autoReadOnFlip by viewModel.autoReadOnFlip.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
 
     Surface(
@@ -112,19 +110,15 @@ fun GlobalPlaybackHeader(
 
                 // Show auto-read toggle if in REMOTE mode
                 if (currentMode == PlaybackMode.MANUAL_REMOTE) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                    Text(
+                        text = "翻页即朗读",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp))
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Text("自动朗读", color = Color.White, fontSize = 11.sp)
-                        Switch(
-                            checked = autoReadOnFlip,
-                            onCheckedChange = { viewModel.autoReadOnFlip.value = it },
-                            modifier = Modifier.scale(0.65f)
-                        )
-                    }
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
                 }
 
                 // AI Assistant Button

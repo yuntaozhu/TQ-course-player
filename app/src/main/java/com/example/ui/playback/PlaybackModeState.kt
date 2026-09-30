@@ -66,8 +66,8 @@ class VoicePlaybackState : PlaybackModeState {
 class ManualPlaybackState : PlaybackModeState {
     override val mode = PlaybackMode.MANUAL_REMOTE
 
-    /** 遥控模式：仅当开启「自动朗读」开关时翻页即读 */
-    override fun shouldAutoRead(autoReadOnFlip: Boolean) = autoReadOnFlip
+    /** 遥控模式：翻上一页 / 下一页即朗读该页 */
+    override fun shouldAutoRead(autoReadOnFlip: Boolean) = true
 
     override fun shouldAutoAdvance() = false
 
@@ -75,8 +75,16 @@ class ManualPlaybackState : PlaybackModeState {
 
     override fun pauseAutoOnManualNav() = false
 
+    /**
+     * 遥控翻页不附加固定抬手。
+     * 页内点名、摇头、抬头等由 course.json 的 action 在进页时执行。
+     * 互动题答对/答错仍走答题反馈动作。
+     */
     override fun onHardwareCue(command: ClassroomCommand, controller: RobotHardwareController) {
-        DefaultPlaybackState.hardwareCue(command, controller)
+        when (command) {
+            is ClassroomCommand.NEXT, is ClassroomCommand.PREV -> Unit
+            else -> DefaultPlaybackState.hardwareCue(command, controller)
+        }
     }
 }
 

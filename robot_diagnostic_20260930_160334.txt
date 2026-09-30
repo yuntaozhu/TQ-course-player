@@ -1,0 +1,163 @@
+                Diagnostic Log - 20260930_160334
+                ===================================
+                
+--- System Status ---
+Device: D7 (DaYou)
+Android Version: 5.1.1 (SDK 22)
+Permission android.permission.RECORD_AUDIO: GRANTED
+Permission android.permission.READ_EXTERNAL_STORAGE: GRANTED
+Permission android.permission.WRITE_EXTERNAL_STORAGE: GRANTED
+Permission android.permission.READ_LOGS: DENIED
+
+                
+--- Speech Engine Status ---
+com.google.android.googlequicksearchbox: Not Found
+com.iflytek.cyber: Not Found
+com.iflytek.speechcloud: Not Found
+com.baidu.speech: Not Found
+com.aispeech.aios: Not Found
+com.rokid.glass.voice: Not Found
+com.nuance.nmsp.vde.vocon: Not Found
+
+                
+                --- Process List ---
+                USER     PID   PPID  VSIZE  RSS     WCHAN    PC        NAME
+
+                
+                --- Logcat Output ---
+                --------- beginning of main
+D/ViewRootImpl( 4125): onDetachedFromWindow ungister contentObserver
+D/ViewRootImpl( 4125): 1024<<<<<< BACK FROM relayoutnull
+D/DisplayManager( 4125): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/PhoneWindow( 4125): DecorView - SCREEN_WEITH = 1024 - SCREE_HEIGHT = 768
+D/DisplayManager( 4125): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+I/CourseStoragePaths( 4125): Candidate [fixed] path=/storage/emulated/0/course exists=false isDir=false
+I/CourseStoragePaths( 4125): Candidate [fixed] path=/sdcard/course exists=false isDir=false
+I/CourseStoragePaths( 4125): Candidate [fixed] path=/storage/sdcard0/course exists=false isDir=false
+I/CourseStoragePaths( 4125): Candidate [fixed] path=/mnt/sdcard/course exists=false isDir=false
+I/CourseStoragePaths( 4125): Candidate [fixed] path=/mnt/internal_sd/course exists=false isDir=false
+I/CourseStoragePaths( 4125): Candidate [fixed] path=/mnt/internal_sd/0/course exists=false isDir=false
+I/CourseStoragePaths( 4125): Candidate [fixed] path=/mnt/shell/emulated/0/course exists=false isDir=false
+D/ViewRootImpl( 4125): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=121 sim=#100 ty=1 fl=#8d810100 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@b619705}
+D/ViewRootImpl( 4125): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=121 sim=#120 ty=1 fl=#8d810100 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@b619705}
+I/RobotHardware( 4125): controlHead: type=0, param=0
+D/DisplayManager( 4125): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/Robot   ( 4125): RobotManager
+I/RobotHardware( 4125): RobotManager linked via android.hardware.RobotManager
+D/ViewRootImpl( 4125): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 4125): 238<<<<<< BACK FROM relayoutWM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 sim=#20 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+I/art     ( 4125): System.exit called, status: 0
+I/AndroidRuntime( 4125): VM exiting with result code 0, cleanup skipped.
+I/art     ( 4414): Late-enabling -Xcheck:jni
+D/DisplayManager( 4414): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/DisplayManager( 4414): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/DisplayManager( 4414): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/DisplayManager( 4414): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+I/RobotHardWareHelper( 4414): RobotHardWareHelper initialized with Application Context.
+D/DisplayManager( 4414): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/DisplayManager( 4414): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/LogManager( 4414): StorageManager.getVolumes reflection failed: getVolumes []
+D/DisplayManager( 4414): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/PhoneWindow( 4414): DecorView - SCREEN_WEITH = 1024 - SCREE_HEIGHT = 768
+D/LogManager( 4414): Found potential USB but cannot write: /mnt/usb_storage
+I/LogManager( 4414): Final USB search found 0 paths: []
+I/LogManager( 4414): Exported diagnostics to Internal Storage Root: /storage/emulated/0/robot_diagnostic_20260930_160238.txt
+I/LogManager( 4414): Backup diagnostics saved to internal storage: /data/data/com.aistudio.courseplayer.abcdef/files/robot_diagnostic_20260930_160238.txt
+D/DisplayManager( 4414): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/DisplayManager( 4414): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/OpenGLRenderer( 4414): Use EGL_SWAP_BEHAVIOR_PRESERVED: true
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/storage/emulated/0/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/sdcard/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/storage/sdcard0/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/mnt/sdcard/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/mnt/internal_sd/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/mnt/internal_sd/0/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/mnt/shell/emulated/0/course exists=false isDir=false
+D/ViewRootImpl( 4414): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=123 sim=#100 ty=1 fl=#8d810100 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@d38547d}
+D/ViewRootImpl( 4414): 1024<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(fillxfill)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=123 sim=#120 ty=1 fl=#8d810100 wanim=0x1030469 vsysui=0x700 surfaceInsets=Rect(0, 0 - 0, 0) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@d38547d}
+I/mali_so ( 4414): [File] : hardware/arm/maliT760/driver/product/base/src/mali_base_kbase.c; [Line] : 780; [Func] : base_context_deal_with_version_affairs_rk_ext;
+I/mali_so ( 4414): arm_release_ver of this mali_so is 'r6p0-02rel0', rk_so_ver is '11@0', built at '15:38:28' for 3288w, on 'Aug  2 2016'.
+I/mali_so ( 4414): [File] : hardware/arm/maliT760/driver/product/base/src/mali_base_kbase.c; [Line] : 807; [Func] : base_context_deal_with_version_affairs_rk_ext;
+I/mali_so ( 4414): mali_ver_property has been set to 'r6p0-02rel0-13-11@0', to return.
+I/OpenGLRenderer( 4414): Initialized EGL, version 1.4
+D/OpenGLRenderer( 4414): Enabling debug mode 0
+E/SQLiteLog( 4414): (283) recovered 9 frames from WAL file /data/data/com.aistudio.courseplayer.abcdef/databases/course_player_db-wal
+W/CourseRepo( 4414): No courses found. Cleared DB. Checked roots: [/storage/emulated/0/course, /sdcard/course, /storage/sdcard0/course, /mnt/sdcard/course, /mnt/internal_sd/course, /mnt/internal_sd/0/course, /mnt/shell/emulated/0/course] ; resolved=[]
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/storage/emulated/0/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/sdcard/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/storage/sdcard0/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/mnt/sdcard/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/mnt/internal_sd/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/mnt/internal_sd/0/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/mnt/shell/emulated/0/course exists=false isDir=false
+D/DisplayManager( 4414): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/ViewRootImpl( 4414): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 4414): 187<<<<<< BACK FROM relayoutWM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 sim=#20 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 4414): onDetachedFromWindow ungister contentObserver
+W/CourseRepo( 4414): No courses found. Cleared DB. Checked roots: [/storage/emulated/0/course, /sdcard/course, /storage/sdcard0/course, /mnt/sdcard/course, /mnt/internal_sd/course, /mnt/internal_sd/0/course, /mnt/shell/emulated/0/course] ; resolved=[]
+D/DisplayManager( 4414): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/ViewRootImpl( 4414): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 4414): 462<<<<<< BACK FROM relayoutWM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 sim=#20 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+V/RenderScript( 4414): 0xb7ed3c70 Launching thread(s), CPUs 4
+D/ViewRootImpl( 4414): 466<<<<<< BACK FROM relayoutnull
+D/ViewRootImpl( 4414): onDetachedFromWindow ungister contentObserver
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/storage/emulated/0/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/sdcard/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/storage/sdcard0/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/mnt/sdcard/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/mnt/internal_sd/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/mnt/internal_sd/0/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/mnt/shell/emulated/0/course exists=false isDir=false
+D/DisplayManager( 4414): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/ViewRootImpl( 4414): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 4414): 187<<<<<< BACK FROM relayoutWM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 sim=#20 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 4414): onDetachedFromWindow ungister contentObserver
+W/CourseRepo( 4414): No courses found. Cleared DB. Checked roots: [/storage/emulated/0/course, /sdcard/course, /storage/sdcard0/course, /mnt/sdcard/course, /mnt/internal_sd/course, /mnt/internal_sd/0/course, /mnt/shell/emulated/0/course] ; resolved=[]
+D/DisplayManager( 4414): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/ViewRootImpl( 4414): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 4414): 462<<<<<< BACK FROM relayoutWM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 sim=#20 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 4414): 466<<<<<< BACK FROM relayoutnull
+D/ViewRootImpl( 4414): onDetachedFromWindow ungister contentObserver
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/storage/emulated/0/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/sdcard/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/storage/sdcard0/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/mnt/sdcard/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/mnt/internal_sd/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/mnt/internal_sd/0/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/mnt/shell/emulated/0/course exists=false isDir=false
+D/DisplayManager( 4414): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/ViewRootImpl( 4414): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 4414): 187<<<<<< BACK FROM relayoutWM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 sim=#20 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 4414): onDetachedFromWindow ungister contentObserver
+W/CourseRepo( 4414): No courses found. Cleared DB. Checked roots: [/storage/emulated/0/course, /sdcard/course, /storage/sdcard0/course, /mnt/sdcard/course, /mnt/internal_sd/course, /mnt/internal_sd/0/course, /mnt/shell/emulated/0/course] ; resolved=[]
+D/DisplayManager( 4414): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/ViewRootImpl( 4414): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 4414): 462<<<<<< BACK FROM relayoutWM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 sim=#20 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 4414): 466<<<<<< BACK FROM relayoutnull
+D/DisplayManager( 4414): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/PhoneWindow( 4414): DecorView - SCREEN_WEITH = 1024 - SCREE_HEIGHT = 768
+D/DisplayManager( 4414): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/DisplayManager( 4414): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/ViewRootImpl( 4414): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,0)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#ffffffff sim=#20 ty=2 fl=#800002 fmt=-2 wanim=0x103046a surfaceInsets=Rect(32, 32 - 32, 32) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@d38547d}
+D/ViewRootImpl( 4414): 560<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#ffffffff sim=#20 ty=2 fl=#800002 fmt=-2 wanim=0x103046a surfaceInsets=Rect(32, 32 - 32, 32) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@d38547d}
+D/ViewRootImpl( 4414): 560<<<<<< BACK FROM relayoutWM.LayoutParams{(0,0)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#ffffffff sim=#20 ty=2 fl=#800002 fmt=-2 wanim=0x103046a surfaceInsets=Rect(32, 32 - 32, 32) needsMenuKey=2packageName=com.aistudio.courseplayer.abcdeftoken=android.os.BinderProxy@d38547d}
+D/ViewRootImpl( 4414): onDetachedFromWindow ungister contentObserver
+D/ViewRootImpl( 4414): onDetachedFromWindow ungister contentObserver
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/storage/emulated/0/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/sdcard/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/storage/sdcard0/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/mnt/sdcard/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/mnt/internal_sd/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/mnt/internal_sd/0/course exists=false isDir=false
+I/CourseStoragePaths( 4414): Candidate [fixed] path=/mnt/shell/emulated/0/course exists=false isDir=false
+D/DisplayManager( 4414): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/ViewRootImpl( 4414): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 4414): 187<<<<<< BACK FROM relayoutWM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 sim=#20 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 4414): onDetachedFromWindow ungister contentObserver
+W/CourseRepo( 4414): No courses found. Cleared DB. Checked roots: [/storage/emulated/0/course, /sdcard/course, /storage/sdcard0/course, /mnt/sdcard/course, /mnt/internal_sd/course, /mnt/internal_sd/0/course, /mnt/shell/emulated/0/course] ; resolved=[]
+D/DisplayManager( 4414): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}
+D/ViewRootImpl( 4414): onAttachToWindow register content observer attrs=WM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 4414): 462<<<<<< BACK FROM relayoutWM.LayoutParams{(0,64)(wrapxwrap)mPosX=0mPosY=0mHScale=1.0mVScale=1.0 align=UNDEFINE taskId=-1 gr=#51 sim=#20 ty=2005 fl=#1000098 fmt=-3 wanim=0x1030004 surfaceInsets=Rect(0, 0 - 0, 0)packageName=com.aistudio.courseplayer.abcdeftoken=null}
+D/ViewRootImpl( 4414): 466<<<<<< BACK FROM relayoutnull
+D/ViewRootImpl( 4414): onDetachedFromWindow ungister contentObserver
+D/DisplayManager( 4414): getDisplayInfo: displayId=0, info=DisplayInfo{"内置屏幕", uniqueId "local:0", app 1024 x 768, real 1024 x 768, largest app 1024 x 1024, smallest app 768 x 768, 60.006 fps, supportedRefreshRates [60.006], rotation 0, density 160 (159.5681 x 159.89508) dpi, layerStack 0, appVsyncOff 0, presDeadline 17665000, type BUILT_IN, state ON, FLAG_SECURE, FLAG_SUPPORTS_PROTECTED_BUFFERS}

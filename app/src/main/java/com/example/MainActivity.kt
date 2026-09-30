@@ -70,7 +70,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private var lastNextPageTime = 0L
     private var bKeyKeyDownTime = 0L
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -81,21 +80,19 @@ class MainActivity : ComponentActivity() {
 
         if (event.action == KeyEvent.ACTION_DOWN) {
             when (event.keyCode) {
-                KeyEvent.KEYCODE_PAGE_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> {
+                KeyEvent.KEYCODE_PAGE_DOWN,
+                KeyEvent.KEYCODE_CHANNEL_DOWN,
+                KeyEvent.KEYCODE_DPAD_RIGHT,
+                KeyEvent.KEYCODE_MEDIA_NEXT -> {
                     if (event.repeatCount == 0) {
-                        val now = System.currentTimeMillis()
-                        if (now - lastNextPageTime < 400) {
-                            // Double-click detected -> Praise
-                            viewModel.handleRemoteCommand(ClassroomCommand.PRAISE)
-                            lastNextPageTime = 0L // Reset
-                        } else {
-                            viewModel.handleRemoteCommand(ClassroomCommand.NEXT)
-                            lastNextPageTime = now
-                        }
+                        viewModel.handleRemoteCommand(ClassroomCommand.NEXT)
                     }
                     return true
                 }
-                KeyEvent.KEYCODE_PAGE_UP, KeyEvent.KEYCODE_CHANNEL_UP -> {
+                KeyEvent.KEYCODE_PAGE_UP,
+                KeyEvent.KEYCODE_CHANNEL_UP,
+                KeyEvent.KEYCODE_DPAD_LEFT,
+                KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
                     if (event.repeatCount == 0) {
                         viewModel.handleRemoteCommand(ClassroomCommand.PREV)
                     }

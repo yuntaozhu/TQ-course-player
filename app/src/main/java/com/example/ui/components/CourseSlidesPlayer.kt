@@ -849,8 +849,7 @@ fun CourseSlidesPlayer(
                                     else "🤖 自动上课 · 正在讲解"
                                 PlaybackMode.VOICE -> lastHeardCommand
                                 PlaybackMode.MANUAL_REMOTE ->
-                                    if (autoReadOnFlip) "🎮 遥控模式 · 翻页自动朗读 · OK=读/暂停"
-                                    else "🎮 遥控模式 · OK=朗读/暂停视频"
+                                    "🎮 遥控模式 · 上一页/下一页 · 朗读并做本页动作"
                             },
                             color = Color(0xFFE8DEF8),
                             fontSize = 12.sp,

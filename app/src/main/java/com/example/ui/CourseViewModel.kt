@@ -32,7 +32,7 @@ class CourseViewModel(application: Application) : AndroidViewModel(application) 
     val currentNavTab = MutableStateFlow(0) // 0: Home, 1: History, 2: Settings
 
     val currentMode = MutableStateFlow(PlaybackMode.AUTO)
-    val autoReadOnFlip = MutableStateFlow(false)
+    val autoReadOnFlip = MutableStateFlow(true)
     val showModeSelectionDialog = MutableStateFlow(false)
 
     // Strategy Pattern: Mode Handler
