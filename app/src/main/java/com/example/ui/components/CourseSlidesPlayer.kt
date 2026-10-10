@@ -163,14 +163,16 @@ fun CourseSlidesPlayer(
     fun beginSpeak(text: String, onDone: (() -> Unit)?, localFiles: List<File>?) {
         duckBgm(true)
         voicePageControllerRef?.setMute(true)
-        val onStart = {
+        val onStart: () -> Unit = {
             voicePageControllerRef?.setMute(true)
             duckBgm(true)
         }
         val onFinished = {
             voicePageControllerRef?.setMute(false)
             duckBgm(false)
-            onDone?.invoke()
+            if (onDone != null) {
+                onDone()
+            }
         }
         if (!localFiles.isNullOrEmpty()) {
             RobotHardwareManager.speakLocalFiles(
