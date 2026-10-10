@@ -27,24 +27,31 @@ class RobotHardwareController(private val context: Context) {
     companion object {
         private const val TAG = "RobotAction"
         private val actionGeneration = AtomicInteger(0)
-        /** 上一页/下一页共用：true 表示手臂处于抬起，下一次翻页改为落下。 */
-        private val handRaised = AtomicBoolean(false)
+        /**
+         * 上一页/下一页共用交替相位。
+         * false → 下一次奇数相：左手抬 + 右手落
+         * true  → 下一次偶数相：左手落 + 右手抬
+         */
+        private val nextIsEvenFlip = AtomicBoolean(false)
         /** 手臂抬起到位大约需要的时间，短于这个值下一条指令会打断举手。 */
         private const val ARM_RAISE_MS = 1400L
         private const val ARM_RESET_MS = 900L
         private const val HEAD_MOVE_MS = 600L
+        /** 左右臂同时发令时的短间隔，避免总线冲突。 */
+        private const val OPPOSITE_ARM_GAP_MS = 120L
     }
 
     /**
-     * 老师翻页时并入的手臂指令。上一页与下一页共用计数：抬、落交替。
-     * 本页课件动作里已有举手时不再额外抬手，避免叠在一起。
+     * 老师翻页时并入的手臂指令。上一页与下一页共用一组单手抬落循环：
+     * 奇数次左手抬右手落，偶数次左手落右手抬。
+     * 本页课件动作里已有举手时不再额外做翻页手势，避免叠在一起。
      */
     fun composeTeacherFlipAction(pageAction: String): String {
         val pageRaises = containsHandRaise(pageAction)
         val gesture = when {
             pageRaises -> ""
-            handRaised.get() -> "right_hand_down"
-            else -> "raise_hand"
+            nextIsEvenFlip.get() -> "flip_right_up"
+            else -> "flip_left_up"
         }
         val combined = listOf(gesture, pageAction.trim())
             .filter { it.isNotEmpty() }
@@ -55,7 +62,7 @@ class RobotHardwareController(private val context: Context) {
 
     /** 退出本节课或切换模式：取消未完成动作，并清零抬手计数。 */
     fun resetPageTurnState() {
-        handRaised.set(false)
+        nextIsEvenFlip.set(false)
         actionGeneration.incrementAndGet()
     }
 
@@ -63,24 +70,30 @@ class RobotHardwareController(private val context: Context) {
         val lower = action.lowercase()
         return lower.contains("raise_hand") ||
             lower.contains("raise_right") ||
-            lower.contains("右手抬起")
+            lower.contains("raise_left") ||
+            lower.contains("flip_left_up") ||
+            lower.contains("flip_right_up") ||
+            lower.contains("右手抬起") ||
+            lower.contains("左手抬起")
     }
 
     private fun syncHandFlag(action: String) {
-        var raised = handRaised.get()
+        var evenNext = nextIsEvenFlip.get()
         for (token in action.lowercase().split(';')) {
             val t = token.trim()
             if (t.isEmpty()) continue
             when {
-                t.contains("raise_hand") || t.contains("raise_right") || t.contains("右手抬起") ->
-                    raised = true
-                t.contains("hand_reset") || t.contains("right_hand_down") ||
-                    t.contains("双手复位") || t.contains("右手放下") ||
-                    t == "reset" || t.contains("reset_all") || t.contains("复位") ->
-                    raised = false
+                t == "flip_left_up" || t.contains("raise_left") || t.contains("左手抬起") ->
+                    evenNext = true
+                t == "flip_right_up" || t.contains("raise_hand") || t.contains("raise_right") ||
+                    t.contains("右手抬起") ->
+                    evenNext = false
+                t.contains("hand_reset") || t.contains("双手复位") ||
+                    t == "reset" || t.contains("reset_all") || t == "复位" ->
+                    evenNext = false
             }
         }
-        handRaised.set(raised)
+        nextIsEvenFlip.set(evenNext)
     }
 
     /** 答题等非翻页动作结束后，让抬/落计数跟手臂实际指令对齐。 */
@@ -202,6 +215,20 @@ class RobotHardwareController(private val context: Context) {
                 0L
             }
 
+            lower == "flip_left_up" || lower == "左手抬右手落" -> {
+                // 奇数相：左右臂同时换位，只等一轮到位时间
+                RobotHardwareManager.controlHand(context, 1)
+                delay(OPPOSITE_ARM_GAP_MS)
+                RobotHardwareManager.controlHand(context, 5)
+                ARM_RAISE_MS
+            }
+            lower == "flip_right_up" || lower == "左手落右手抬" -> {
+                // 偶数相：左右臂同时换位
+                RobotHardwareManager.controlHand(context, 2)
+                delay(OPPOSITE_ARM_GAP_MS)
+                RobotHardwareManager.controlHand(context, 4)
+                ARM_RAISE_MS
+            }
             lower == "raise_hand" || lower == "raise_right" || lower == "右手抬起" || lower.contains("raise_hand") -> {
                 RobotHardwareManager.controlHand(context, 4)
                 ARM_RAISE_MS
