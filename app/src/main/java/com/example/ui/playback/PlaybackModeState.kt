@@ -26,7 +26,10 @@ interface PlaybackModeState {
     /** 互动题页是否禁止自动翻页（等老师或语音作答） */
     fun holdOnQuizPage(): Boolean = true
 
-    /** 指令对应的硬件伴随动作（举手等），不含翻页/朗读本身 */
+    /**
+     * 指令对应的硬件伴随动作。
+     * 上一页/下一页的抬落由播放器按共用计数并入进页动作，这里不再固定抬手。
+     */
     fun onHardwareCue(command: ClassroomCommand, controller: RobotHardwareController)
 }
 
@@ -76,23 +79,18 @@ class ManualPlaybackState : PlaybackModeState {
     override fun pauseAutoOnManualNav() = false
 
     /**
-     * 遥控翻页不附加固定抬手。
-     * 页内点名、摇头、抬头等由 course.json 的 action 在进页时执行。
-     * 互动题答对/答错仍走答题反馈动作。
+     * 翻页抬落与自动/语音相同，由播放器处理。
+     * 页内点名、摇头、抬头仍来自 course.json；答题反馈另走。
      */
     override fun onHardwareCue(command: ClassroomCommand, controller: RobotHardwareController) {
-        when (command) {
-            is ClassroomCommand.NEXT, is ClassroomCommand.PREV -> Unit
-            else -> DefaultPlaybackState.hardwareCue(command, controller)
-        }
+        DefaultPlaybackState.hardwareCue(command, controller)
     }
 }
 
 object DefaultPlaybackState {
     fun hardwareCue(command: ClassroomCommand, controller: RobotHardwareController) {
         when (command) {
-            is ClassroomCommand.NEXT -> controller.moveHandNext()
-            is ClassroomCommand.PREV -> controller.moveHandPrev()
+            is ClassroomCommand.NEXT, is ClassroomCommand.PREV -> Unit
             is ClassroomCommand.STOP -> controller.stopHand()
             is ClassroomCommand.PRAISE -> controller.praise()
             is ClassroomCommand.EMERGENCY_STOP -> controller.emergencyStop()

@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-从课件 course.json 用豆包 seed-tts-2.0（天才童声）预生成 MP3 + coursevoice.json。
+从课件 course.json 用豆包 seed-tts-2.0（天才童声）预生成 MP3 + coursevoice_i.json。
+
+小i 使用 course.json / coursevoice_i.json；Bumi 使用 courserobot.json / coursevoice.json。
+两侧共用 resource/voice/*.mp3（按 textHash 复用已有文件）。
 
 用法:
   set DOUBAO_TTS_API_KEY=...
-  python tools/generate_course_voice.py --lesson "G:\\课件\\1册\\第1册第09课望远镜"
-  python tools/generate_course_voice.py --root "G:\\课件" --force
+  python tools/generate_course_voice.py --lesson "F:\\tqcourse\\1册\\第1册第09课望远镜"
+  python tools/generate_course_voice.py --root "F:\\tqcourse" --lessons 1-9
 
 仅调用豆包 V3 openspeech，不走阿里云 /api/v1/tts。
 """
@@ -243,6 +246,7 @@ def process_lesson(lesson_dir: Path, api_key: str, speech_rate: int, force: bool
 
     manifest = {
         "version": 1,
+        "robot": "xiaoi",
         "engine": "doubao-seed-tts-2.0",
         "speaker": VOICE_TYPE,
         "speech_rate": speech_rate,
@@ -252,7 +256,8 @@ def process_lesson(lesson_dir: Path, api_key: str, speech_rate: int, force: bool
         "generatedAt": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
         "pages": voice_pages,
     }
-    out_json = lesson_dir / "coursevoice.json"
+    # 小i 索引；不覆盖 Bumi 的 coursevoice.json
+    out_json = lesson_dir / "coursevoice_i.json"
     out_json.write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
@@ -261,10 +266,36 @@ def process_lesson(lesson_dir: Path, api_key: str, speech_rate: int, force: bool
     return {"lesson": str(lesson_dir), "api_calls": total_api, "pages": len(voice_pages)}
 
 
+def parse_lesson_filter(spec: str) -> set[int] | None:
+    spec = (spec or "").strip()
+    if not spec:
+        return None
+    out: set[int] = set()
+    for part in spec.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if "-" in part:
+            a, b = part.split("-", 1)
+            lo, hi = int(a), int(b)
+            if lo > hi:
+                lo, hi = hi, lo
+            out.update(range(lo, hi + 1))
+        else:
+            out.add(int(part))
+    return out
+
+
+def lesson_number(folder_name: str) -> int | None:
+    m = re.search(r"第0*(\d+)课", folder_name)
+    return int(m.group(1)) if m else None
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="豆包预生成课件语音")
-    parser.add_argument("--root", default=r"G:\课件", help="课件根目录")
+    parser = argparse.ArgumentParser(description="豆包预生成小i课件语音 → coursevoice_i.json")
+    parser.add_argument("--root", default=r"F:\tqcourse", help="课件根目录")
     parser.add_argument("--lesson", default="", help="单课目录（优先）")
+    parser.add_argument("--lessons", default="", help="课序号过滤，如 1-9")
     parser.add_argument("--force", action="store_true", help="强制重新合成")
     parser.add_argument(
         "--speech-rate",
@@ -280,12 +311,19 @@ def main() -> int:
         return 2
 
     speech_rate = max(-50, min(100, args.speech_rate))
+    lesson_filter = parse_lesson_filter(args.lessons)
 
     if args.lesson:
         lessons = [Path(args.lesson)]
     else:
         root = Path(args.root)
         lessons = sorted({p.parent for p in root.rglob("course.json")})
+        if lesson_filter is not None:
+            lessons = [
+                p
+                for p in lessons
+                if (n := lesson_number(p.name)) is not None and n in lesson_filter
+            ]
 
     if not lessons:
         print("未找到课时", file=sys.stderr)

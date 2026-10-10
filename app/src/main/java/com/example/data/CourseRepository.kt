@@ -50,7 +50,16 @@ class CourseRepository(
         }
 
         if (scanned.isNotEmpty()) {
-            courseDao.insertOrUpdateCourses(scanned.values.toList())
+            val existing = courseDao.getAllCoursesOnce().associateBy { it.id }
+            val merged = scanned.values.map { fresh ->
+                val old = existing[fresh.id] ?: return@map fresh
+                fresh.copy(
+                    lastPosition = old.lastPosition,
+                    totalDuration = old.totalDuration,
+                    lastPlayedTimestamp = old.lastPlayedTimestamp
+                )
+            }
+            courseDao.insertOrUpdateCourses(merged)
             courseDao.deleteCoursesNotIn(scanned.keys.toList())
             Log.i(TAG, "Indexed ${scanned.size} courses from internal course/")
         } else {

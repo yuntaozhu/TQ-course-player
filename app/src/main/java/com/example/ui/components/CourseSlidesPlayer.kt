@@ -90,6 +90,7 @@ fun CourseSlidesPlayer(
         activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose {
             activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            hardwareController.resetPageTurnState()
             RobotHardwareManager.resetAllHardware(context)
         }
     }
@@ -105,6 +106,10 @@ fun CourseSlidesPlayer(
     var currentPageIndex by remember { mutableIntStateOf(0) }
     var selectedOption by remember { mutableStateOf<Int?>(null) }
     var answerSubmitted by remember { mutableStateOf(false) }
+    var eliminatedOptions by remember { mutableStateOf(setOf<Int>()) }
+    var wrongFlashIndex by remember { mutableStateOf<Int?>(null) }
+    /** 本次进页来自老师翻页：延迟落地，并附带抬/落手势。 */
+    val teacherFlipRef = remember { mutableStateOf(false) }
 
     var isVoiceControlActive by remember { mutableStateOf(true) }
     var lastHeardCommand by remember { mutableStateOf("🎙️ 语音控制就绪") }
@@ -221,11 +226,18 @@ fun CourseSlidesPlayer(
         }
     }
 
-    fun goToPage(index: Int) {
+    fun goToPage(index: Int, fromTeacher: Boolean = false) {
         if (index !in pages.indices) return
+        teacherFlipRef.value = fromTeacher
+        if (fromTeacher) {
+            RobotHardwareManager.stopSpeaking()
+            isTimerActive = false
+        }
         currentPageIndex = index
         selectedOption = null
         answerSubmitted = false
+        eliminatedOptions = emptySet()
+        wrongFlashIndex = null
     }
 
     fun pauseAutoIfNeeded() {
@@ -239,9 +251,8 @@ fun CourseSlidesPlayer(
         val page = pages.getOrNull(currentPageIndex) ?: return
         if (page.type != "互动题页" || answerSubmitted) return
         if (optIndex !in (page.options?.indices ?: IntRange.EMPTY)) return
+        if (optIndex in eliminatedOptions) return
 
-        selectedOption = optIndex
-        answerSubmitted = true
         val ok = optIndex == page.correct
         val feedback = if (ok) {
             page.successText.ifBlank { "答对啦！" }
@@ -249,14 +260,29 @@ fun CourseSlidesPlayer(
             page.failText.ifBlank { "再想一想～" }
         }
         lastHeardCommand = "🎙️ 选择了 ${('A' + optIndex)}"
-        speakPageFeedback(currentPageIndex, ok, feedback, null)
-        // 答对举手点头，答错轻轻摇头（与 course.json 点名/互动语义一致）
-        coroutineScope.launch {
-            if (ok) {
-                hardwareController.executeAction("raise_hand;sleep|1400;nod_head;sleep|600;hand_reset")
-            } else {
-                hardwareController.executeAction("shake_head")
+        if (ok) {
+            selectedOption = optIndex
+            wrongFlashIndex = null
+            answerSubmitted = true
+            speakPageFeedback(currentPageIndex, true, feedback, null)
+            val praise = "raise_hand;sleep|1400;nod_head;sleep|600;hand_reset"
+            hardwareController.rememberActionPose(praise)
+            coroutineScope.launch {
+                hardwareController.executeAction(praise)
             }
+            return
+        }
+
+        selectedOption = optIndex
+        wrongFlashIndex = optIndex
+        speakPageFeedback(currentPageIndex, false, feedback, null)
+        coroutineScope.launch {
+            hardwareController.executeAction("shake_head")
+            delay(700)
+            if (pages.getOrNull(currentPageIndex)?.type != "互动题页") return@launch
+            eliminatedOptions = eliminatedOptions + optIndex
+            if (selectedOption == optIndex) selectedOption = null
+            if (wrongFlashIndex == optIndex) wrongFlashIndex = null
         }
     }
 
@@ -270,16 +296,14 @@ fun CourseSlidesPlayer(
         when (command) {
             is ClassroomCommand.NEXT -> {
                 if (currentPageIndex < pages.size - 1) {
-                    goToPage(currentPageIndex + 1)
-                    modeHandler.onHardwareCue(command, hardwareController)
+                    goToPage(currentPageIndex + 1, fromTeacher = true)
                 } else {
                     onClose()
                 }
             }
             is ClassroomCommand.PREV -> {
                 if (currentPageIndex > 0) {
-                    goToPage(currentPageIndex - 1)
-                    modeHandler.onHardwareCue(command, hardwareController)
+                    goToPage(currentPageIndex - 1, fromTeacher = true)
                 }
             }
             is ClassroomCommand.READ -> {
@@ -406,6 +430,7 @@ fun CourseSlidesPlayer(
         RobotHardwareManager.stopSpeaking()
         isTimerActive = false
         isTimerPausedByTeacher = false
+        hardwareController.resetPageTurnState()
         RobotHardwareManager.resetAllHardware(context)
 
         val page = pages.getOrNull(currentPageIndex) ?: return@LaunchedEffect
@@ -434,8 +459,12 @@ fun CourseSlidesPlayer(
         }
     }
 
-    // 进页：动作 + BGM + 按当前模式朗读/倒计时
+    // 进页：老师翻页先等连点结束，再抬/落手臂并执行本页动作；自动翻页只做本页动作
     LaunchedEffect(currentPageIndex) {
+        val fromTeacher = teacherFlipRef.value
+        teacherFlipRef.value = false
+        if (fromTeacher) delay(400)
+
         val page = pages.getOrNull(currentPageIndex) ?: return@LaunchedEffect
         val policy = modeHandlerState
 
@@ -450,8 +479,13 @@ fun CourseSlidesPlayer(
         videoPaused = false
         narrationScroll.scrollTo(0)
 
-        if (page.action.isNotEmpty()) {
-            hardwareController.executeAction(page.action)
+        val action = if (fromTeacher) {
+            hardwareController.composeTeacherFlipAction(page.action)
+        } else {
+            page.action
+        }
+        if (action.isNotEmpty()) {
+            hardwareController.executeAction(action)
         }
 
         val pageAudio = page.audio
@@ -750,6 +784,8 @@ fun CourseSlidesPlayer(
                             fontWeight = FontWeight.Bold
                         )
                         currentPage.options!!.forEachIndexed { index, option ->
+                            if (index in eliminatedOptions) return@forEachIndexed
+                            val flashingWrong = wrongFlashIndex == index
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -760,14 +796,18 @@ fun CourseSlidesPlayer(
                                         }
                                     },
                                 shape = RoundedCornerShape(8.dp),
-                                color = if (selectedOption == index) Color(0xFF6750A4) else Color(0xFF1D192B)
+                                color = when {
+                                    flashingWrong -> Color(0xFFB3261E)
+                                    selectedOption == index -> Color(0xFF6750A4)
+                                    else -> Color(0xFF1D192B)
+                                }
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     RadioButton(
-                                        selected = selectedOption == index,
+                                        selected = selectedOption == index && !flashingWrong,
                                         onClick = {
                                             if (!answerSubmitted) {
                                                 pauseAutoIfNeeded()
@@ -1126,9 +1166,15 @@ private fun parseVoiceClip(obj: JSONObject?): CourseVoiceClip? {
 }
 
 private fun loadCourseVoice(courseDir: File): Map<Int, CourseVoicePage> {
-    val file = File(courseDir, "coursevoice.json")
-    if (!file.isFile) {
-        android.util.Log.i("CourseSlidesPlayer", "No coursevoice.json in ${courseDir.absolutePath}")
+    // 小i 优先 coursevoice_i.json；兼容旧目录里的 coursevoice.json
+    val file = listOf("coursevoice_i.json", "coursevoice.json")
+        .map { File(courseDir, it) }
+        .firstOrNull { it.isFile }
+    if (file == null) {
+        android.util.Log.i(
+            "CourseSlidesPlayer",
+            "No coursevoice_i.json / coursevoice.json in ${courseDir.absolutePath}"
+        )
         return emptyMap()
     }
     return try {
@@ -1155,11 +1201,11 @@ private fun loadCourseVoice(courseDir: File): Map<Int, CourseVoicePage> {
         }
         android.util.Log.i(
             "CourseSlidesPlayer",
-            "Loaded coursevoice.json ${map.size} pages from ${file.absolutePath}"
+            "Loaded ${file.name} ${map.size} pages from ${file.absolutePath}"
         )
         map
     } catch (e: Exception) {
-        android.util.Log.w("CourseSlidesPlayer", "Parse coursevoice.json failed: ${file.absolutePath}", e)
+        android.util.Log.w("CourseSlidesPlayer", "Parse ${file.name} failed: ${file.absolutePath}", e)
         emptyMap()
     }
 }

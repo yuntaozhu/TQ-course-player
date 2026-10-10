@@ -131,6 +131,13 @@ class CourseViewModel(application: Application) : AndroidViewModel(application) 
 
     fun startPlaying(course: Course) {
         activePlayingCourse.value = course
+        viewModelScope.launch {
+            try {
+                repository.updateCourseProgress(course.id, course.lastPosition, course.totalDuration)
+            } catch (e: Throwable) {
+                e.printStackTrace()
+            }
+        }
     }
 
     fun closePlayer() {

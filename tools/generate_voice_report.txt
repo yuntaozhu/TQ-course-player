@@ -1,7 +1,42 @@
 [
   {
-    "lesson": "G:\\课件\\1册\\第1册第09课望远镜",
+    "lesson": "F:\\tqcourse\\1册\\第1册第01课长颈鹿和小蜗牛",
+    "api_calls": 82,
+    "pages": 18
+  },
+  {
+    "lesson": "F:\\tqcourse\\1册\\第1册第02课贪吃的小蛇",
     "api_calls": 50,
     "pages": 15
+  },
+  {
+    "lesson": "F:\\tqcourse\\1册\\第1册第03课管道狗",
+    "api_calls": 50,
+    "pages": 15
+  },
+  {
+    "lesson": "F:\\tqcourse\\1册\\第1册第04课饲养员",
+    "api_calls": 50,
+    "pages": 15
+  },
+  {
+    "lesson": "F:\\tqcourse\\1册\\第1册第05课爱玩的小球",
+    "api_calls": 53,
+    "pages": 16
+  },
+  {
+    "lesson": "F:\\tqcourse\\1册\\第1册第06课滑梯",
+    "api_calls": 55,
+    "pages": 17
+  },
+  {
+    "lesson": "F:\\tqcourse\\1册\\第1册第07课小球发射器",
+    "api_calls": 52,
+    "pages": 15
+  },
+  {
+    "lesson": "F:\\tqcourse\\1册\\第1册第08课滚滚乐",
+    "api_calls": 55,
+    "pages": 17
   }
 ]

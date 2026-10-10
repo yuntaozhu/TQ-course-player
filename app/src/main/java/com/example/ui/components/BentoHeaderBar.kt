@@ -43,7 +43,10 @@ fun BentoHeaderBar(
     onExit: () -> Unit = {}
 ) {
     val currentMode by viewModel.currentMode.collectAsState()
+    val playHistory by viewModel.playHistory.collectAsState()
     var isSearchExpanded by remember { mutableStateOf(false) }
+    val recentCourse = playHistory.firstOrNull()
+    val previousCourse = playHistory.drop(1).firstOrNull { it.id != recentCourse?.id }
 
     Surface(
         color = Color.White.copy(alpha = 0.9f),
@@ -77,14 +80,29 @@ fun BentoHeaderBar(
                 )
             } else {
                 // Main Header Title & USB Status Pill
-                Column {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                     Text(
-                        text = "探奇机器人课件",
+                        text = when {
+                            recentCourse == null -> "还没有上课记录"
+                            previousCourse == null -> "最近：${recentCourse.title}"
+                            else -> "上一节：${previousCourse.title}"
+                        },
                         color = Color(0xFF6750A4),
-                        fontSize = 20.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.5).sp
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
+                    if (recentCourse != null && previousCourse != null) {
+                        Text(
+                            text = "最近：${recentCourse.title}",
+                            color = Color(0xFF6750A4),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        )
+                    }
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

@@ -7,6 +7,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -26,10 +27,65 @@ class RobotHardwareController(private val context: Context) {
     companion object {
         private const val TAG = "RobotAction"
         private val actionGeneration = AtomicInteger(0)
+        /** 上一页/下一页共用：true 表示手臂处于抬起，下一次翻页改为落下。 */
+        private val handRaised = AtomicBoolean(false)
         /** 手臂抬起到位大约需要的时间，短于这个值下一条指令会打断举手。 */
         private const val ARM_RAISE_MS = 1400L
         private const val ARM_RESET_MS = 900L
         private const val HEAD_MOVE_MS = 600L
+    }
+
+    /**
+     * 老师翻页时并入的手臂指令。上一页与下一页共用计数：抬、落交替。
+     * 本页课件动作里已有举手时不再额外抬手，避免叠在一起。
+     */
+    fun composeTeacherFlipAction(pageAction: String): String {
+        val pageRaises = containsHandRaise(pageAction)
+        val gesture = when {
+            pageRaises -> ""
+            handRaised.get() -> "right_hand_down"
+            else -> "raise_hand"
+        }
+        val combined = listOf(gesture, pageAction.trim())
+            .filter { it.isNotEmpty() }
+            .joinToString(";")
+        syncHandFlag(combined)
+        return combined
+    }
+
+    /** 退出本节课或切换模式：取消未完成动作，并清零抬手计数。 */
+    fun resetPageTurnState() {
+        handRaised.set(false)
+        actionGeneration.incrementAndGet()
+    }
+
+    private fun containsHandRaise(action: String): Boolean {
+        val lower = action.lowercase()
+        return lower.contains("raise_hand") ||
+            lower.contains("raise_right") ||
+            lower.contains("右手抬起")
+    }
+
+    private fun syncHandFlag(action: String) {
+        var raised = handRaised.get()
+        for (token in action.lowercase().split(';')) {
+            val t = token.trim()
+            if (t.isEmpty()) continue
+            when {
+                t.contains("raise_hand") || t.contains("raise_right") || t.contains("右手抬起") ->
+                    raised = true
+                t.contains("hand_reset") || t.contains("right_hand_down") ||
+                    t.contains("双手复位") || t.contains("右手放下") ||
+                    t == "reset" || t.contains("reset_all") || t.contains("复位") ->
+                    raised = false
+            }
+        }
+        handRaised.set(raised)
+    }
+
+    /** 答题等非翻页动作结束后，让抬/落计数跟手臂实际指令对齐。 */
+    fun rememberActionPose(action: String) {
+        syncHandFlag(action)
     }
 
     fun moveHandNext() {

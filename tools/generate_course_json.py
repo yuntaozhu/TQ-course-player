@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-从 G:\\课件 下每课的 .md（markitdown 从 Word 转换）+ resource/ 生成 course.json。
+从课件根目录下每课的 .md（markitdown 从 Word 转换）+ resource/ 生成小i用 course.json。
 
 优先读取同目录 .md；若无 md 再回退 .docx / .doc（Word COM）。
+不覆盖 Bumi 的 courserobot.json / coursevoice.json。
+
+用法:
+  python tools/generate_course_json.py --root F:\\tqcourse --lessons 1-9
+  python tools/generate_course_json.py --lesson "F:\\tqcourse\\1册\\第1册第09课望远镜"
 
 教案约定（探奇机器人课）：
   - 正文中 @文件名 绑定本页媒体
@@ -15,13 +20,14 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
 import sys
 from pathlib import Path
 
-ROOT = Path(r"G:\课件")
+DEFAULT_ROOT = Path(r"F:\tqcourse")
 OUT_REPORT = Path(r"E:\project\TQ-course-player\tools\generate_report.txt")
 
 # markitdown 会把 * 转义成 \*
@@ -427,13 +433,42 @@ def build_course_json(lesson_dir: Path, book_name: str, raw_text: str) -> dict:
         cover = "resource/作品图.png"
 
     return {
+        "version": 1,
+        "robot": "xiaoi",
         "title": title,
         "category": category_from_folder(lesson_dir.name, book_name),
-        "description": f"探奇机器人互动课件：{title}",
+        "description": f"探奇小i互动课件：{title}",
         "coverPath": cover,
         "colorVariant": "featured",
+        "workName": work,
         "pages": pages,
     }
+
+
+def parse_lesson_filter(spec: str) -> set[int] | None:
+    """解析 '1-9' / '1,2,5' / '01-09' → 课序号集合；空则不过滤。"""
+    spec = (spec or "").strip()
+    if not spec:
+        return None
+    out: set[int] = set()
+    for part in spec.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if "-" in part:
+            a, b = part.split("-", 1)
+            lo, hi = int(a), int(b)
+            if lo > hi:
+                lo, hi = hi, lo
+            out.update(range(lo, hi + 1))
+        else:
+            out.add(int(part))
+    return out
+
+
+def lesson_number(folder_name: str) -> int | None:
+    m = re.search(r"第0*(\d+)课", folder_name)
+    return int(m.group(1)) if m else None
 
 
 def _lesson_source_dir(lesson: Path) -> Path | None:
@@ -462,18 +497,57 @@ def iter_lessons(root: Path):
             yield book.name, src_dir
 
 
-def main():
-    if not ROOT.exists():
-        print(f"ROOT not found: {ROOT}", file=sys.stderr)
-        sys.exit(1)
+def main() -> int:
+    parser = argparse.ArgumentParser(description="生成小i课件 course.json（不覆盖 Bumi 文件）")
+    parser.add_argument("--root", default=str(DEFAULT_ROOT), help="课件根目录，默认 F:\\tqcourse")
+    parser.add_argument("--lesson", default="", help="单课目录（优先）")
+    parser.add_argument(
+        "--lessons",
+        default="",
+        help="课序号过滤，如 1-9 或 1,3,5（仅 --root 批量时有效）",
+    )
+    parser.add_argument(
+        "--book",
+        default="",
+        help="仅处理指定册目录名，如 1册（可选）",
+    )
+    args = parser.parse_args()
 
+    lesson_filter = parse_lesson_filter(args.lessons)
     report: list[str] = []
     ok = 0
     fail = 0
     quiz_total = 0
     rollcall_total = 0
 
-    for book_name, lesson_dir in iter_lessons(ROOT):
+    if args.lesson:
+        lesson_dir = Path(args.lesson)
+        if not lesson_dir.is_dir():
+            print(f"lesson not found: {lesson_dir}", file=sys.stderr)
+            return 1
+        book_name = lesson_dir.parent.name
+        jobs = [(book_name, lesson_dir)]
+    else:
+        root = Path(args.root)
+        if not root.exists():
+            print(f"ROOT not found: {root}", file=sys.stderr)
+            return 1
+        jobs = []
+        for book_name, lesson_dir in iter_lessons(root):
+            if args.book and book_name != args.book and not book_name.endswith(args.book):
+                # 允许 "1册" 匹配
+                if args.book not in book_name:
+                    continue
+            num = lesson_number(lesson_dir.name)
+            if lesson_filter is not None and (num is None or num not in lesson_filter):
+                continue
+            jobs.append((book_name, lesson_dir))
+
+    if not jobs:
+        print("未找到课时", file=sys.stderr)
+        return 1
+
+    for book_name, lesson_dir in jobs:
         try:
             raw, source = load_lesson_text(lesson_dir)
             course = build_course_json(lesson_dir, book_name, raw)
@@ -511,7 +585,8 @@ def main():
     print(summary)
     OUT_REPORT.parent.mkdir(parents=True, exist_ok=True)
     OUT_REPORT.write_text("\n".join(report) + summary, encoding="utf-8")
+    return 1 if fail else 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
